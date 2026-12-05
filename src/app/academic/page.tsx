@@ -1,5 +1,6 @@
 import { siteConfig } from "@/data/site";
 import { HeroPreviewWindow } from "@/components/academic/HeroPreviewWindow";
+import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 
 export default function AcademicPage() {
   return (
@@ -74,113 +75,42 @@ export default function AcademicPage() {
       </section>
 
       {/* =====================================================================
-          NUMBERED EDITORIAL FEATURE FLOW (01 — 03)
+          01 PUSTAKA FOLDER MELAYANG & 02 INFO FAKULTAS (TAHAP 2)
          ===================================================================== */}
-      <section className="border-t border-hairline py-20 sm:py-28">
+      <AcademicWorkspace />
+
+      {/* =====================================================================
+          03 KALKULATOR IPK (KERANGKA — TAHAP 3)
+         ===================================================================== */}
+      <section
+        id="kalkulator"
+        className="scroll-mt-24 border-t border-hairline py-20 sm:py-28"
+      >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
-            <div>
-              <span className="font-mono text-xs uppercase tracking-widest text-subtle block mb-3">
-                Ruang Akademik
+          <article className="bg-white border border-hairline rounded-[28px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <span className="font-mono text-xs tracking-widest text-subtle">
+                03 / KALKULATOR IPK
               </span>
-              <h2 className="section-display text-ink">
-                Tertata rapi untuk setiap angkatan.
+              <h2 className="text-2xl sm:text-3xl font-light tracking-[-0.025em] text-ink">
+                Simulasi IP semester dan IPK kumulatif.
               </h2>
+              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-muted">
+                Terisi otomatis untuk jalur TPB, Semester 2 IF, dan Semester 2 STI, dengan
+                penyimpanan lokal langsung di peramban.
+              </p>
             </div>
-            <p className="text-[17px] sm:text-[18px] leading-[1.6] text-muted max-w-md">
-              Tiga bagian utama yang dirancang ringan, jujur, dan mudah dilanjutkan oleh pengurus
-              berikutnya.
-            </p>
-          </div>
-
-          <div className="space-y-8">
-            {/* 01 / PUSTAKA MATERI */}
-            <article
-              id="library"
-              className="scroll-mt-24 bg-white border border-hairline rounded-[28px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-            >
-              <div className="lg:col-span-5 space-y-4">
-                <span className="font-mono text-xs tracking-widest text-subtle">
-                  01 / PUSTAKA MATERI
-                </span>
-                <h3 className="text-2xl sm:text-3xl font-light tracking-[-0.025em] text-ink">
-                  Folder melayang per mata kuliah dan semester.
-                </h3>
-                <p className="text-[16px] sm:text-[17px] leading-[1.6] text-muted">
-                  Filter bertingkat untuk 13 fakultas/sekolah ITB, kartu kode &amp; SKS di mulut
-                  folder, serta pencarian nama maupun kode mata kuliah.
-                </p>
+            <div className="lg:col-span-7 bg-canvas border border-hairline rounded-2xl p-6 min-h-[160px] flex flex-col justify-between">
+              <div className="flex items-center justify-between text-xs font-mono text-subtle">
+                <span>A=4.0 &bull; AB=3.5 &bull; LOCALSTORAGE</span>
+                <span className="text-ink">TAHAP 3</span>
               </div>
-              <div className="lg:col-span-7 bg-canvas border border-hairline rounded-2xl p-6 min-h-[160px] flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs font-mono text-subtle">
-                  <span>STEI-K &bull; SEMESTER 1, 2 IF, 2 STI</span>
-                  <span className="text-ink">TAHAP 2</span>
-                </div>
-                <p className="text-sm text-muted pt-6">
-                  Rak folder melayang, animasi buka panel spring, filter fakultas tersimpan, dan
-                  pencarian langsung akan hadir di area ini pada Tahap 2.
-                </p>
-              </div>
-            </article>
-
-            {/* 02 / FAKULTAS & JURUSAN */}
-            <article
-              id="fakultas"
-              className="scroll-mt-24 bg-white border border-hairline rounded-[28px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-            >
-              <div className="lg:col-span-5 space-y-4">
-                <span className="font-mono text-xs tracking-widest text-subtle">
-                  02 / FAKULTAS &amp; JURUSAN
-                </span>
-                <h3 className="text-2xl sm:text-3xl font-light tracking-[-0.025em] text-ink">
-                  Informasi fakultas dan rujukan resmi ITB.
-                </h3>
-                <p className="text-[16px] sm:text-[17px] leading-[1.6] text-muted">
-                  Ringkasan fakultas/sekolah, daftar program studi sarjana, dan tautan resmi menuju
-                  laman itb.ac.id.
-                </p>
-              </div>
-              <div className="lg:col-span-7 bg-canvas border border-hairline rounded-2xl p-6 min-h-[160px] flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs font-mono text-subtle">
-                  <span>IF &bull; STI &bull; 13 FAKULTAS ITB</span>
-                  <span className="text-ink">TAHAP 2</span>
-                </div>
-                <p className="text-sm text-muted pt-6">
-                  Direktori fakultas dan program studi dengan tautan resmi terverifikasi akan
-                  ditampilkan di area ini pada Tahap 2.
-                </p>
-              </div>
-            </article>
-
-            {/* 03 / KALKULATOR IPK */}
-            <article
-              id="kalkulator"
-              className="scroll-mt-24 bg-white border border-hairline rounded-[28px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-            >
-              <div className="lg:col-span-5 space-y-4">
-                <span className="font-mono text-xs tracking-widest text-subtle">
-                  03 / KALKULATOR IPK
-                </span>
-                <h3 className="text-2xl sm:text-3xl font-light tracking-[-0.025em] text-ink">
-                  Simulasi IP semester dan IPK kumulatif.
-                </h3>
-                <p className="text-[16px] sm:text-[17px] leading-[1.6] text-muted">
-                  Terisi otomatis untuk jalur TPB, Semester 2 IF, dan Semester 2 STI, dengan
-                  penyimpanan lokal langsung di peramban.
-                </p>
-              </div>
-              <div className="lg:col-span-7 bg-canvas border border-hairline rounded-2xl p-6 min-h-[160px] flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs font-mono text-subtle">
-                  <span>A=4.0 &bull; AB=3.5 &bull; LOCALSTORAGE</span>
-                  <span className="text-ink">TAHAP 3</span>
-                </div>
-                <p className="text-sm text-muted pt-6">
-                  Tabel kalkulator interaktif beserta pengujian unit perhitungan murni akan
-                  dipasang di area ini pada Tahap 3.
-                </p>
-              </div>
-            </article>
-          </div>
+              <p className="text-sm text-muted pt-6">
+                Tabel kalkulator interaktif beserta pengujian unit perhitungan murni akan dipasang
+                di area ini pada Tahap 3.
+              </p>
+            </div>
+          </article>
         </div>
       </section>
     </div>
