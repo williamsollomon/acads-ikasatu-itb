@@ -8,7 +8,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 const variantStyles: Record<ButtonVariant, string> = {
   primary: "bg-accent text-paper-surface hover:bg-accent-hover",
   secondary: "bg-paper-surface text-ink border border-line hover:bg-paper-warm",
-  ghost: "bg-transparent text-ink-muted hover:text-ink hover:bg-paper-warm",
+  ghost: "bg-transparent text-muted hover:text-ink hover:bg-paper-warm",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

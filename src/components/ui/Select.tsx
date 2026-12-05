@@ -25,7 +25,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={selectId}
-        className={cn("text-xs font-medium text-ink-muted", hideLabel && "sr-only")}
+        className={cn("text-xs font-medium text-muted", hideLabel && "sr-only")}
       >
         {label}
       </label>
@@ -50,7 +50,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-hidden="true"
           viewBox="0 0 20 20"
           fill="none"
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-subtle"
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle"
         >
           <path
             d="M5.5 7.75L10 12.25L14.5 7.75"
@@ -62,7 +62,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         </svg>
       </div>
       {hint ? (
-        <p id={`${selectId}-hint`} className="text-xs text-ink-subtle">
+        <p id={`${selectId}-hint`} className="text-xs text-subtle">
           {hint}
         </p>
       ) : null}
