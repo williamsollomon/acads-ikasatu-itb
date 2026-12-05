@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-canvas: #f8f8f8;
+  --color-surface: #ffffff;
+  --color-hairline: #ebebeb;
+  --color-ink: #000000;
+  --color-muted: #666666;
+  --color-subtle: #8a8a8a;
+  --color-dia-blue: #0358f7;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-dia-blue);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: #000000;
+    color: #ffffff;
+  }
+}
+
+@layer utilities {
+  .hero-display {
+    font-size: clamp(42px, 7vw, 92px);
+    font-weight: 300;
+    line-height: 1.03;
+    letter-spacing: -0.045em;
+  }
+
+  .section-display {
+    font-size: clamp(30px, 4.2vw, 54px);
+    font-weight: 300;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .pressable {
+    transition: transform 110ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      opacity 150ms ease;
+  }
+
+  .pressable:active {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pressable,
+    .pressable:active {
+      transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+      transform: none;
+    }
+  }
+}

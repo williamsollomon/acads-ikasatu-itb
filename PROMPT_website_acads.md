@@ -99,26 +99,32 @@ Semester 1 (TPB):
 - MA1101 Matematika I, 4
 - FI1101 Fisika Dasar I, 3
 - KI1101 Kimia Dasar I, 3
-- WI2005 Bahasa Indonesia, 2
+- WI1101 Pancasila, 2
 - WI1102 Berpikir Komputasional, 2
 - WI1103 Pengantar Prinsip Keberlanjutan, 2
 - WI1111 Laboratorium Fisika Dasar, 1
 - WI1116 Laboratorium Interaksi Komputer, 1
  
-Semester 2 (pembagian IF/STI belum dipastikan):
-- WI2002 Literasi Data dan Inteligensi Artifisial, 2
+Semester 2 IF:
+- IF1210 Algoritma dan Pemrograman 1, 3
 - IF1220 Matematika Diskrit, 3
 - IF1221 Logika Komputasional, 2
 - IF1230 Organisasi dan Arsitektur Komputer, 3
 - WI2001 Pengenalan Rekayasa dan Desain, 3
-- IF1210 Algoritma dan Pemrograman 1, 3
+- WI2002 Literasi Data dan Inteligensi Artifisial, 2
+- WI2005 Bahasa Indonesia, 2
+
+Semester 2 STI:
 - II1200 Pengantar Sistem dan Teknologi Informasi, 3
-- WI1101 Pancasila, 2
+- IF1210 Algoritma dan Pemrograman 1, 3
+- WI2001 Pengenalan Rekayasa dan Desain, 3
+- WI2002 Literasi Data dan Inteligensi Artifisial, 2
 - WI2003 Olah Raga, 1 (tanpa folder)
+- WI2005 Bahasa Indonesia, 2
 - WI2006 Kewarganegaraan, 2
 - WI201X Agama, 2 (tanpa folder)
  
-Field `semester: string[]` agar satu matkul bisa masuk beberapa tab. Beri TODO agar saya memeriksa pembagian IF dan STI. Tulis deskripsi singkat sendiri.
+Field `semester: string[]` agar satu matkul bisa masuk beberapa tab. Tulis deskripsi singkat sendiri.
  
 ### 5.3 Info fakultas dan jurusan
 Ringkas per fakultas: nama lengkap, deskripsi, daftar program studi, tombol "Info selengkapnya" ke halaman resmi ITB. Data dari file; yang belum diverifikasi dibiarkan kosong, jangan dikarang.
