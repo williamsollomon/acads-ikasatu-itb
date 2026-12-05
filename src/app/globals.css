@@ -137,6 +137,39 @@
     animation: backdropFadeIn 200ms ease-out forwards;
   }
 
+  /* Animasi popover dropdown halus tanpa overshoot */
+  @keyframes dropdownDown {
+    from {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes dropdownUp {
+    from {
+      opacity: 0;
+      transform: translateY(5px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .animate-dropdown-down {
+    animation: dropdownDown 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transform-origin: top center;
+  }
+
+  .animate-dropdown-up {
+    animation: dropdownUp 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transform-origin: bottom center;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .folder-float {
       animation: none;
@@ -145,6 +178,11 @@
 
     .animate-folder-spring {
       animation: backdropFadeIn 160ms ease-out forwards;
+    }
+
+    .animate-dropdown-down,
+    .animate-dropdown-up {
+      animation: backdropFadeIn 120ms ease-out forwards;
     }
   }
 }

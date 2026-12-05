@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 export type BadgeTone = "neutral" | "dark" | "outline";
 
 const toneStyles: Record<BadgeTone, string> = {
-  neutral: "bg-paper-warm text-ink-muted",
+  neutral: "bg-paper-warm text-muted",
   dark: "bg-ink text-paper-surface",
-  outline: "bg-transparent text-ink-muted border border-line",
+  outline: "bg-transparent text-muted border border-line",
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -39,7 +39,7 @@ export function SectionIndex({ number, label, className }: SectionIndexProps) {
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-subtle",
+        "inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-subtle",
         className
       )}
     >

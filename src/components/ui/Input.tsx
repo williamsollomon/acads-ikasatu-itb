@@ -20,7 +20,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={inputId}
-        className={cn("text-xs font-medium text-ink-muted", hideLabel && "sr-only")}
+        className={cn("text-xs font-medium text-muted", hideLabel && "sr-only")}
       >
         {label}
       </label>
@@ -30,7 +30,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         aria-describedby={descriptionId}
         aria-invalid={error ? true : undefined}
         className={cn(
-          "h-11 w-full rounded-xl border bg-paper-surface px-3.5 text-[15px] text-ink placeholder:text-ink-subtle transition-colors",
+          "h-11 w-full rounded-xl border bg-paper-surface px-3.5 text-[15px] text-ink placeholder:text-subtle transition-colors",
           error ? "border-ink" : "border-line hover:border-line-strong",
           className
         )}
@@ -41,7 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {error}
         </p>
       ) : hint ? (
-        <p id={`${inputId}-hint`} className="text-xs text-ink-subtle">
+        <p id={`${inputId}-hint`} className="text-xs text-subtle">
           {hint}
         </p>
       ) : null}

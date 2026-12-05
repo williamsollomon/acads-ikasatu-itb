@@ -1,6 +1,7 @@
 import { siteConfig } from "@/data/site";
 import { HeroPreviewWindow } from "@/components/academic/HeroPreviewWindow";
 import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
+import { GpaCalculatorSection } from "@/components/academic/GpaCalculatorSection";
 
 export default function AcademicPage() {
   return (
@@ -80,39 +81,9 @@ export default function AcademicPage() {
       <AcademicWorkspace />
 
       {/* =====================================================================
-          03 KALKULATOR IPK (KERANGKA — TAHAP 3)
+          03 KALKULATOR IPK (TAHAP 3)
          ===================================================================== */}
-      <section
-        id="kalkulator"
-        className="scroll-mt-24 border-t border-hairline py-20 sm:py-28"
-      >
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
-          <article className="bg-white border border-hairline rounded-[28px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-5 space-y-4">
-              <span className="font-mono text-xs tracking-widest text-subtle">
-                03 / KALKULATOR IPK
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-light tracking-[-0.025em] text-ink">
-                Simulasi IP semester dan IPK kumulatif.
-              </h2>
-              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-muted">
-                Terisi otomatis untuk jalur TPB, Semester 2 IF, dan Semester 2 STI, dengan
-                penyimpanan lokal langsung di peramban.
-              </p>
-            </div>
-            <div className="lg:col-span-7 bg-canvas border border-hairline rounded-2xl p-6 min-h-[160px] flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs font-mono text-subtle">
-                <span>A=4.0 &bull; AB=3.5 &bull; LOCALSTORAGE</span>
-                <span className="text-ink">TAHAP 3</span>
-              </div>
-              <p className="text-sm text-muted pt-6">
-                Tabel kalkulator interaktif beserta pengujian unit perhitungan murni akan dipasang
-                di area ini pada Tahap 3.
-              </p>
-            </div>
-          </article>
-        </div>
-      </section>
+      <GpaCalculatorSection />
     </div>
   );
 }
