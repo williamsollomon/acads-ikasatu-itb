@@ -1,0 +1,5 @@
+- Spesifikasi proyek ada di PROMPT_website_acads.md. Baca sebelum bekerja.
+- Kerjakan satu tahap, lalu berhenti dan tunggu persetujuanku.
+- Dilarang memakai gradient.
+- Jangan mengarang link, data, atau isi referensi. Kalau tidak tahu, tanya.
+- Balas dalam bahasa Indonesia.
