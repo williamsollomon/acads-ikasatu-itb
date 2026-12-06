@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { FacultyCode } from "@/data/faculties";
-import { members as SEED_MEMBERS, type MemberItem } from "@/data/members";
+import type { MemberItem } from "@/data/members";
 import {
   DEFAULT_COSMETIC_TAGS,
   slugifyTagLabel,
@@ -124,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [configured, setConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [membersList, setMembersList] = useState<MemberItem[]>(SEED_MEMBERS);
+  const [membersList, setMembersList] = useState<MemberItem[]>([]);
   const [tagCatalog, setTagCatalog] = useState<CosmeticTagItem[]>([
     ...DEFAULT_COSMETIC_TAGS,
   ]);

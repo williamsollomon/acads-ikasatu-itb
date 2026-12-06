@@ -6,9 +6,13 @@ import {
 } from "@/lib/siteContacts";
 
 describe("contact person Hubungi Kami", () => {
-  it("memuat 2 nomor CP WA bawaan sesuai spesifikasi pengguna", () => {
+  it("memuat 2 nomor WA Penanggung Jawab bawaan sesuai spesifikasi pengguna", () => {
     expect(DEFAULT_CONTACT_PERSONS).toHaveLength(2);
+    expect(DEFAULT_CONTACT_PERSONS[0].label).toBe("Penanggung Jawab 1");
+    expect(DEFAULT_CONTACT_PERSONS[0].name).toBe("Rezon");
     expect(DEFAULT_CONTACT_PERSONS[0].phone).toBe("082368932200");
+    expect(DEFAULT_CONTACT_PERSONS[1].label).toBe("Penanggung Jawab 2");
+    expect(DEFAULT_CONTACT_PERSONS[1].name).toBe("Bezaleel");
     expect(DEFAULT_CONTACT_PERSONS[1].phone).toBe("081260990326");
   });
 

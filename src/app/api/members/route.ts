@@ -25,8 +25,8 @@ export async function GET() {
       adminClient
         .from("profiles")
         .select("*")
-        .order("year", { ascending: false })
-        .order("role_type", { ascending: false }),
+        .order("role_type", { ascending: false })
+        .order("created_at", { ascending: true }),
       loadTagCatalogFromSupabase(),
     ]);
 
@@ -40,7 +40,7 @@ export async function GET() {
     const mapped = ((data ?? []) as ProfileRow[]).map(rowToMemberItem);
     return NextResponse.json({
       configured: true,
-      members: mapped.length > 0 ? mapped : SEED_MEMBERS,
+      members: mapped,
       tagCatalog,
     });
   } catch {
