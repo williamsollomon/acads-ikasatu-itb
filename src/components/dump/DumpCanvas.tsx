@@ -701,6 +701,7 @@ export function DumpCanvas() {
         configured={configured}
         onClose={() => setUploadOpen(false)}
         onDemoUpload={handleDemoUpload}
+        onUploadSuccess={() => void loadPhotos()}
       />
 
       <DumpLightbox

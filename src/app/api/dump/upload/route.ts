@@ -13,7 +13,8 @@ import {
   uploadBufferToGoogleDrive,
 } from "@/lib/googleDriveStorage";
 import {
-  DUMP_PENDING_BUCKET,
+  buildPublicApprovedUrl,
+  DUMP_APPROVED_BUCKET,
   extractClientIp,
   getSupabaseAdminClient,
   hashVisitorIdentifier,
@@ -116,6 +117,8 @@ export async function POST(request: Request) {
     const useGoogleDrive = isGoogleDriveConfigured();
     let fullPath = `${photoId}/full.webp`;
     let thumbPath = `${photoId}/thumb.webp`;
+    let imageUrl = "";
+    let thumbUrl = "";
 
     if (useGoogleDrive) {
       const [fullDrive, thumbDrive] = await Promise.all([
@@ -123,20 +126,22 @@ export async function POST(request: Request) {
           buffer: sanitized.fullBuffer,
           fileName: `${photoId}-full.webp`,
           mimeType: sanitized.contentType,
-          folderId: GDRIVE_STORAGE_FOLDERS.dumpPending,
+          folderId: GDRIVE_STORAGE_FOLDERS.dumpApproved,
         }),
         uploadBufferToGoogleDrive({
           buffer: sanitized.thumbBuffer,
           fileName: `${photoId}-thumb.webp`,
           mimeType: sanitized.contentType,
-          folderId: GDRIVE_STORAGE_FOLDERS.dumpPending,
+          folderId: GDRIVE_STORAGE_FOLDERS.dumpApproved,
         }),
       ]);
       fullPath = fullDrive.storagePath;
       thumbPath = thumbDrive.storagePath;
+      imageUrl = fullDrive.proxyUrl;
+      thumbUrl = thumbDrive.proxyUrl;
     } else {
       const fullUpload = await supabase.storage
-        .from(DUMP_PENDING_BUCKET)
+        .from(DUMP_APPROVED_BUCKET)
         .upload(fullPath, sanitized.fullBuffer, {
           contentType: sanitized.contentType,
           upsert: false,
@@ -144,30 +149,35 @@ export async function POST(request: Request) {
 
       if (fullUpload.error) {
         return NextResponse.json(
-          { error: "Gagal menyimpan foto ke antrean moderasi." },
+          { error: "Gagal menyimpan foto ke penyimpanan Dump." },
           { status: 500 },
         );
       }
 
       const thumbUpload = await supabase.storage
-        .from(DUMP_PENDING_BUCKET)
+        .from(DUMP_APPROVED_BUCKET)
         .upload(thumbPath, sanitized.thumbBuffer, {
           contentType: sanitized.contentType,
           upsert: false,
         });
 
       if (thumbUpload.error) {
-        await supabase.storage.from(DUMP_PENDING_BUCKET).remove([fullPath]);
+        await supabase.storage.from(DUMP_APPROVED_BUCKET).remove([fullPath]);
         return NextResponse.json(
-          { error: "Gagal menyimpan thumbnail foto ke antrean moderasi." },
+          { error: "Gagal menyimpan thumbnail foto ke penyimpanan Dump." },
           { status: 500 },
         );
       }
+
+      imageUrl = buildPublicApprovedUrl(fullPath);
+      thumbUrl = buildPublicApprovedUrl(thumbPath);
     }
 
+    const nowIso = new Date().toISOString();
     const { error: insertError } = await supabase.from("dump_photos").insert({
       id: photoId,
-      status: "menunggu",
+      status: "disetujui",
+      approved_at: nowIso,
       caption: validation.cleanCaption,
       storage_path: fullPath,
       thumb_path: thumbPath,
@@ -180,7 +190,7 @@ export async function POST(request: Request) {
     if (insertError) {
       if (!useGoogleDrive) {
         await supabase.storage
-          .from(DUMP_PENDING_BUCKET)
+          .from(DUMP_APPROVED_BUCKET)
           .remove([fullPath, thumbPath]);
       }
       return NextResponse.json(
@@ -193,9 +203,19 @@ export async function POST(request: Request) {
       {
         ok: true,
         id: photoId,
-        status: "menunggu",
+        status: "disetujui",
+        photo: {
+          id: photoId,
+          imageUrl,
+          thumbUrl,
+          caption: validation.cleanCaption,
+          width: sanitized.width,
+          height: sanitized.height,
+          createdAt: nowIso,
+          ownerUserId: sessionUser.id,
+        },
         message:
-          "Foto berhasil dikirim! Metadata EXIF/GPS telah dibersihkan dan foto kini menunggu persetujuan admin.",
+          "Foto berhasil diunggah (metadata EXIF/GPS dibersihkan) dan langsung tampil di kanvas Dump!",
       },
       { status: 201 },
     );

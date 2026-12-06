@@ -7,7 +7,7 @@ import {
   buildInitialAccessTagsForMember,
   DEFAULT_COSMETIC_TAGS,
   sanitizeSelfProfilePatch,
-  syncOwnFacultyMajorAccessTags,
+  syncOwnFacultyAccessTags,
   type AccessTag,
   type AccountRole,
   type AuthUser,
@@ -263,14 +263,29 @@ export function updateDemoSelfProfile(
 
   const nextMembers = state.members.map((member) => {
     if (member.id !== currentUser.memberId) return member;
+    const previousFaculty = member.faculty;
+    const targetFaculty = patch.faculty ?? previousFaculty;
+    const facultyChanged = targetFaculty !== previousFaculty;
+    const nextMajor =
+      patch.major ??
+      (facultyChanged
+        ? getProgramOptionsForFaculty(targetFaculty)[0] ?? member.major
+        : member.major);
     const nextAccessTags =
-      patch.major !== undefined
-        ? syncOwnFacultyMajorAccessTags(member.accessTags, member.faculty, patch.major)
+      patch.faculty !== undefined || patch.major !== undefined
+        ? syncOwnFacultyAccessTags(
+            member.accessTags,
+            previousFaculty,
+            targetFaculty,
+            nextMajor,
+          )
         : member.accessTags;
 
     return {
       ...member,
       ...patch,
+      faculty: targetFaculty,
+      major: nextMajor,
       accessTags: nextAccessTags,
       profileLabel:
         patch.profileLabel !== undefined

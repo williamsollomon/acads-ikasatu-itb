@@ -71,11 +71,11 @@ export function DumpStageStatus({
             KANVAS MASIH KOSONG
           </p>
           <h2 className="mt-2 font-dump-display text-4xl sm:text-5xl text-[#171614]">
-            Belum Ada Foto Disetujui
+            Belum Ada Foto di Dump
           </h2>
           <p className="mt-3 text-sm text-[#5B564D] max-w-md">
-            Kirim foto kegiatan atau kebersamaan anggota Ikasatu ITB. Setelah disetujui
-            admin, foto akan langsung muncul di kanvas ini.
+            Kirim foto kegiatan atau kebersamaan anggota Ikasatu ITB agar langsung
+            tampil di kanvas ini.
           </p>
           {canUpload ? (
             <button

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getProgramOptionsForFaculty } from "@/data/faculties";
+import {
+  faculties,
+  getProgramOptionsForFaculty,
+  type FacultyCode,
+} from "@/data/faculties";
 import type { MemberItem } from "@/data/members";
 import {
   MEMBER_BG_COLOR_PRESETS,
@@ -22,8 +26,9 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
   const { tagCatalog, updateSelfProfile, uploadProfileMedia } = useAuth();
 
   const [name, setName] = useState(member?.name ?? user.name);
+  const [faculty, setFaculty] = useState<FacultyCode>(member?.faculty ?? "STEI-K");
   const [major, setMajor] = useState(
-    member?.major ?? getProgramOptionsForFaculty("STEI-K")[0] ?? "",
+    member?.major ?? getProgramOptionsForFaculty(member?.faculty ?? "STEI-K")[0] ?? "",
   );
   const [quote, setQuote] = useState(member?.quote ?? "");
   const [bio, setBio] = useState(member?.bio ?? "");
@@ -46,16 +51,33 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
     null,
   );
 
-  const facultyCode = member?.faculty ?? "STEI-K";
+  const facultyOptions = useMemo<CustomSelectOption<FacultyCode>[]>(
+    () =>
+      faculties.map((fac) => ({
+        value: fac.code,
+        badge: fac.code,
+        label: fac.fullName,
+        triggerLabel: fac.fullName,
+      })),
+    [],
+  );
+
   const majorOptions = useMemo<CustomSelectOption<string>[]>(() => {
-    const base = getProgramOptionsForFaculty(facultyCode);
+    const base = getProgramOptionsForFaculty(faculty);
     const list = major && !base.includes(major) ? [major, ...base] : base;
     return list.map((prog) => ({ value: prog, label: prog }));
-  }, [facultyCode, major]);
+  }, [faculty, major]);
+
+  function handleFacultyChange(nextFaculty: FacultyCode) {
+    setFaculty(nextFaculty);
+    const programs = getProgramOptionsForFaculty(nextFaculty);
+    setMajor(programs[0] ?? "");
+  }
 
   useEffect(() => {
     if (!member) return;
     setName(member.name);
+    setFaculty(member.faculty);
     setMajor(member.major);
     setQuote(member.quote);
     setBio(member.bio);
@@ -111,6 +133,7 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
     try {
       const res = await updateSelfProfile({
         name,
+        faculty,
         major,
         quote,
         bio,
@@ -215,13 +238,22 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <span className="block font-mono text-[11px] uppercase tracking-wider text-muted">
-            Fakultas / Sekolah
-          </span>
-          <div className="h-11 w-full rounded-xl bg-canvas/70 border border-hairline px-3.5 flex items-center justify-between text-sm text-muted">
-            <span className="font-mono font-medium text-ink">{facultyCode}</span>
-            <span className="text-[11px] text-subtle">Diatur Admin</span>
-          </div>
+          <label
+            id="self-faculty-label"
+            htmlFor="self-faculty"
+            className="block font-mono text-[11px] uppercase tracking-wider text-muted"
+          >
+            Fakultas / Sekolah (Bisa Diubah)
+          </label>
+          <CustomSelect
+            id="self-faculty"
+            ariaLabelledBy="self-faculty-label"
+            value={faculty}
+            options={facultyOptions}
+            onChange={handleFacultyChange}
+            menuMinWidth={300}
+            size="md"
+          />
         </div>
 
         <div className="space-y-1.5">
@@ -409,12 +441,12 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
         </div>
       </div>
 
-      {/* Jenis Tag 2: Tag Fakultas/Sekolah & Jurusan (Baca-Saja untuk Anggota) */}
+      {/* Jenis Tag 2: Tag Fakultas/Sekolah & Jurusan (Otomatis sinkron dari pilihan di atas) */}
       <div className="space-y-2.5 pt-2 border-t border-hairline">
         <div className="flex items-center gap-2">
           <KeyIcon className="h-3.5 w-3.5 text-diaBlue" />
           <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
-            Tag Fakultas / Sekolah &amp; Jurusan (Diatur Admin)
+            Tag Fakultas / Sekolah &amp; Jurusan (Sinkron Otomatis)
           </p>
         </div>
         {accessTags.length > 0 ? (
@@ -425,8 +457,8 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
           />
         ) : (
           <p className="text-xs text-subtle">
-            Belum ada tag fakultas atau jurusan. Minta Admin untuk menetapkan akses
-            fakultas atau jurusanmu.
+            Belum ada tag fakultas atau jurusan. Pilih Fakultas &amp; Program Studi di atas lalu klik
+            Simpan Perubahan.
           </p>
         )}
       </div>

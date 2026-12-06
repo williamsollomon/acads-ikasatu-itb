@@ -11,7 +11,12 @@
  * =============================================================================
  */
 
-import { TPB_MAJOR_OPTION, type FacultyCode } from "@/data/faculties";
+import {
+  FACULTY_CODES,
+  getProgramOptionsForFaculty,
+  TPB_MAJOR_OPTION,
+  type FacultyCode,
+} from "@/data/faculties";
 
 export type AccountRole = "admin" | "anggota";
 
@@ -103,11 +108,9 @@ export function canMutateAchievementDirectly(
 
 export function canEditDumpPhoto(
   user: AuthUser | null | undefined,
-  ownerUserId: string | null | undefined,
+  _ownerUserId?: string | null,
 ): boolean {
-  if (!user) return false;
-  if (user.role === "admin") return true;
-  return Boolean(ownerUserId && user.id === ownerUserId);
+  return Boolean(user);
 }
 
 export function formatAccessTagLabel(tag: AccessTag): string {
@@ -162,8 +165,41 @@ export function syncOwnFacultyMajorAccessTags(
   return nextList;
 }
 
+export function syncOwnFacultyAccessTags(
+  currentTags: readonly AccessTag[] | undefined,
+  previousFaculty: FacultyCode,
+  nextFaculty: FacultyCode,
+  nextMajor: string,
+): AccessTag[] {
+  if (previousFaculty === nextFaculty) {
+    return syncOwnFacultyMajorAccessTags(currentTags, nextFaculty, nextMajor);
+  }
+
+  const cleanMajor = nextMajor.trim();
+  const normalizedMajor =
+    !cleanMajor || cleanMajor === TPB_MAJOR_OPTION ? null : cleanMajor;
+
+  const list = [...(currentTags ?? [])];
+  const filtered = list.filter((tag) => tag.faculty !== previousFaculty);
+  const hasNext = filtered.some((tag) => tag.faculty === nextFaculty);
+
+  if (hasNext) {
+    return filtered.map((tag) =>
+      tag.faculty === nextFaculty
+        ? { faculty: nextFaculty, major: normalizedMajor }
+        : { ...tag },
+    );
+  }
+
+  return [
+    { faculty: nextFaculty, major: normalizedMajor },
+    ...filtered.map((tag) => ({ ...tag })),
+  ];
+}
+
 export interface SelfProfilePatchResult {
   name?: string;
+  faculty?: FacultyCode;
   major?: string;
   quote?: string;
   bio?: string;
@@ -218,13 +254,24 @@ export function sanitizeSelfProfilePatch(
     if (clean.length > 0) patch.name = clean;
   }
 
+  if (typeof rawInput.faculty === "string") {
+    const cleanFaculty = rawInput.faculty.trim();
+    if ((FACULTY_CODES as readonly string[]).includes(cleanFaculty)) {
+      patch.faculty = cleanFaculty as FacultyCode;
+    }
+  }
+
+  const allowedMajors = patch.faculty
+    ? getProgramOptionsForFaculty(patch.faculty)
+    : allowedMajorsForOwnFaculty;
+
   if (
     typeof rawInput.major === "string" &&
-    allowedMajorsForOwnFaculty &&
-    allowedMajorsForOwnFaculty.length > 0
+    allowedMajors &&
+    allowedMajors.length > 0
   ) {
     const cleanMajor = rawInput.major.trim();
-    if (allowedMajorsForOwnFaculty.includes(cleanMajor)) {
+    if (allowedMajors.includes(cleanMajor)) {
       patch.major = cleanMajor;
     }
   }

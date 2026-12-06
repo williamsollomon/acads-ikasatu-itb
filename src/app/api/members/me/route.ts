@@ -6,7 +6,7 @@ import {
 } from "@/data/faculties";
 import {
   sanitizeSelfProfilePatch,
-  syncOwnFacultyMajorAccessTags,
+  syncOwnFacultyAccessTags,
 } from "@/lib/auth";
 import {
   getCurrentSessionUser,
@@ -49,26 +49,34 @@ export async function PATCH(request: Request) {
     ]);
 
     const rawFaculty = String(currentProfile?.faculty ?? "STEI-K");
-    const ownFaculty: FacultyCode = (FACULTY_CODES as readonly string[]).includes(
+    const previousFaculty: FacultyCode = (FACULTY_CODES as readonly string[]).includes(
       rawFaculty,
     )
       ? (rawFaculty as FacultyCode)
       : "STEI-K";
-    const allowedMajors = getProgramOptionsForFaculty(ownFaculty);
+    const allowedMajors = getProgramOptionsForFaculty(previousFaculty);
     const allowedSlugs = catalog.map((t) => t.slug);
     const patch = sanitizeSelfProfilePatch(body, allowedSlugs, allowedMajors);
+
+    const targetFaculty: FacultyCode = patch.faculty ?? previousFaculty;
+    const facultyChanged = targetFaculty !== previousFaculty;
+    const effectiveMajor =
+      patch.major ??
+      (facultyChanged ? getProgramOptionsForFaculty(targetFaculty)[0] ?? "" : undefined);
 
     const dbPatch: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
     if (patch.name !== undefined) dbPatch.name = patch.name;
-    if (patch.major !== undefined) {
-      dbPatch.major = patch.major;
+    if (patch.faculty !== undefined) dbPatch.faculty = patch.faculty;
+    if (effectiveMajor !== undefined) dbPatch.major = effectiveMajor;
+    if (patch.faculty !== undefined || effectiveMajor !== undefined) {
       const currentAccessTags = parseAccessTagsJson(currentProfile?.access_tags);
-      dbPatch.access_tags = syncOwnFacultyMajorAccessTags(
+      dbPatch.access_tags = syncOwnFacultyAccessTags(
         currentAccessTags,
-        ownFaculty,
-        patch.major,
+        previousFaculty,
+        targetFaculty,
+        effectiveMajor ?? "",
       );
     }
     if (patch.quote !== undefined) dbPatch.quote = patch.quote;
@@ -86,6 +94,8 @@ export async function PATCH(request: Request) {
     let error: unknown = null;
 
     if (!currentProfile) {
+      const resolvedMajor =
+        effectiveMajor ?? getProgramOptionsForFaculty(targetFaculty)[0] ?? "Teknik Informatika";
       const upsertPayload = {
         id: sessionUser.id,
         email: sessionUser.email,
@@ -95,8 +105,8 @@ export async function PATCH(request: Request) {
         year: 2026,
         academic_status: "Mahasiswa",
         role_type: sessionUser.role === "admin" ? "pj" : "anggota",
-        faculty: ownFaculty,
-        major: patch.major ?? "Teknik Informatika",
+        faculty: targetFaculty,
+        major: resolvedMajor,
         quote: patch.quote ?? "Salam kenal dari anggota Ikasatu ITB.",
         bio:
           patch.bio ??
@@ -111,10 +121,12 @@ export async function PATCH(request: Request) {
         instagram: patch.instagram ?? null,
         line_id: patch.lineId ?? null,
         cosmetic_tags: patch.cosmeticTags ?? [],
-        access_tags:
-          patch.major !== undefined
-            ? syncOwnFacultyMajorAccessTags([], ownFaculty, patch.major)
-            : [],
+        access_tags: syncOwnFacultyAccessTags(
+          [],
+          previousFaculty,
+          targetFaculty,
+          resolvedMajor,
+        ),
         updated_at: new Date().toISOString(),
       };
       const res = await adminClient
