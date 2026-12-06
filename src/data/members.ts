@@ -1,4 +1,5 @@
 import type { FacultyCode } from "@/data/faculties";
+import type { AccessTag, AccountRole } from "@/lib/auth";
 
 export type MemberRoleType = "pj" | "anggota";
 export type MemberAcademicStatus = "Mahasiswa" | "Alumni";
@@ -11,6 +12,10 @@ export interface MemberItem {
   academicStatus: MemberAcademicStatus;
   /** Peran di angkatan: "pj" (Penanggung Jawab) atau "anggota" (Anggota Biasa) */
   roleType: MemberRoleType;
+  /** Role akun sistem: "admin" atau "anggota" */
+  accountRole?: AccountRole;
+  /** Email akun terkait (opsional) */
+  email?: string;
   /** Nama lengkap anggota */
   name: string;
   /** Fakultas/Sekolah di ITB */
@@ -37,6 +42,10 @@ export interface MemberItem {
   /** Tautan profil eksternal (mis. LinkedIn/Instagram/Portofolio), atau null jika belum diisi */
   profileUrl: string | null;
   profileLabel?: string;
+  /** Jenis Tag 1: Tag Biasa hanya tampilan (slug dari katalog, mis. "si-imut", "pelawak") */
+  cosmeticTags?: string[];
+  /** Jenis Tag 2: Tag Akses Fakultas/Prodi (memberi izin edit pustaka & pengenalan prodi terkait) */
+  accessTags?: AccessTag[];
   /** Tandai true hanya untuk entri contoh agar mudah dikenali dan diganti pengurus */
   isExample?: boolean;
 }
@@ -52,74 +61,86 @@ export interface MemberItem {
 export const members: MemberItem[] = [
   {
     id: "contoh-pj-2025",
-    year: 2025,
+    year: 2026,
     academicStatus: "Mahasiswa",
     roleType: "pj",
-    name: "Nama PJ Angkatan 2025 (Contoh)",
+    accountRole: "anggota",
+    name: "Nama PJ STEI-K (Contoh)",
     faculty: "STEI-K",
     major: "Teknik Informatika",
     quote: "Pastikan tidak ada teman satu angkatan yang tertinggal informasi.",
-    bio: "Entri contoh untuk Penanggung Jawab (PJ) angkatan 2025. Ganti nama, kutipan, bio singkat, warna latar kustom, serta tambahkan foto potret di src/data/members.ts.",
+    bio: "Entri contoh untuk Penanggung Jawab (PJ) angkatan 2026. Ganti nama, kutipan, bio singkat, warna latar kustom, serta tambahkan foto potret di src/data/members.ts atau menu Akun.",
     photoUrl: null,
-    photoAlt: "Placeholder foto potret PJ angkatan 2025",
+    photoAlt: "Placeholder foto potret PJ STEI-K",
     bgColor: "#524352",
     bgImageUrl: "/images/hero-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    cosmeticTags: ["ambiezz-abiezz", "pelawak"],
+    accessTags: [{ faculty: "STEI-K", major: "Teknik Informatika" }],
     isExample: true,
   },
   {
     id: "contoh-anggota-2025-1",
-    year: 2025,
+    year: 2026,
     academicStatus: "Mahasiswa",
     roleType: "anggota",
-    name: "Nama Anggota 2025 (Contoh)",
+    accountRole: "anggota",
+    name: "Nama Anggota FTI (Contoh)",
     faculty: "FTI",
     major: "Teknik Industri",
     quote: "Berbagi catatan kuliah biar satu angkatan ikut terbantu.",
-    bio: "Entri contoh anggota biasa pada angkatan 2025. Warna latar dan gambar latar dapat dikustomisasi per anggota.",
+    bio: "Entri contoh anggota biasa angkatan 2026. Warna latar dan gambar latar dapat dikustomisasi per anggota.",
     photoUrl: null,
-    photoAlt: "Placeholder foto potret anggota angkatan 2025",
+    photoAlt: "Placeholder foto potret anggota FTI",
     bgColor: "#3F4C46",
     bgImageUrl: "/images/footer-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    cosmeticTags: ["si-imut"],
+    accessTags: [{ faculty: "FTI", major: "Teknik Industri" }],
     isExample: true,
   },
   {
     id: "contoh-pj-2024",
-    year: 2024,
+    year: 2026,
     academicStatus: "Mahasiswa",
     roleType: "pj",
-    name: "Nama PJ Angkatan 2024 (Contoh)",
+    accountRole: "admin",
+    name: "Nama PJ SBM (Contoh)",
     faculty: "SBM",
     major: "Manajemen",
-    quote: "Jaga koneksi antarangkatan tetap hangat dan terbuka.",
-    bio: "Entri contoh untuk Penanggung Jawab (PJ) angkatan 2024 pada direktori dan spotlight.",
+    quote: "Jaga koneksi satu angkatan tetap hangat dan terbuka.",
+    bio: "Entri contoh untuk Penanggung Jawab (PJ) sekaligus Admin pada angkatan 2026.",
     photoUrl: null,
-    photoAlt: "Placeholder foto potret PJ angkatan 2024",
+    photoAlt: "Placeholder foto potret PJ SBM",
     bgColor: "#41485B",
     bgImageUrl: "/images/hero-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    cosmeticTags: ["bossy"],
+    accessTags: [{ faculty: "SBM", major: "Manajemen" }],
     isExample: true,
   },
   {
     id: "contoh-anggota-2024-1",
-    year: 2024,
-    academicStatus: "Alumni",
+    year: 2026,
+    academicStatus: "Mahasiswa",
     roleType: "anggota",
-    name: "Nama Alumni 2024 (Contoh)",
+    accountRole: "anggota",
+    name: "Nama Anggota FTMD (Contoh)",
     faculty: "FTMD",
     major: "Teknik Mesin",
     quote: "Belajar pelan-pelan, asal konsisten dan saling bantu.",
-    bio: "Entri contoh anggota berstatus Alumni untuk memperlihatkan pembedaan status Mahasiswa/Alumni dan peran PJ/Anggota Biasa.",
+    bio: "Entri contoh anggota biasa pada angkatan 2026 dengan kombinasi tag tampilan & tag akses prodi.",
     photoUrl: null,
-    photoAlt: "Placeholder foto potret alumni angkatan 2024",
+    photoAlt: "Placeholder foto potret anggota FTMD",
     bgColor: "#56473D",
     bgImageUrl: "/images/footer-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    cosmeticTags: ["pelawak"],
+    accessTags: [{ faculty: "FTMD", major: "Teknik Mesin" }],
     isExample: true,
   },
 ];

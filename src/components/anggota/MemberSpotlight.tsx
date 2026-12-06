@@ -1,8 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRef } from "react";
 import type { MemberItem } from "@/data/members";
-import { ChevronLeftIcon, ChevronRightIcon, UserIcon } from "@/components/ui/Icons";
+import type { CosmeticTagItem } from "@/lib/auth";
+import { MemberTagBadges } from "@/components/anggota/MemberTagBadges";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EditIcon,
+  UserIcon,
+} from "@/components/ui/Icons";
 
 export interface MemberSpotlightProps {
   active: MemberItem;
@@ -10,6 +18,8 @@ export interface MemberSpotlightProps {
   next: MemberItem | null;
   activeIndex: number;
   totalCount: number;
+  tagCatalog: readonly CosmeticTagItem[];
+  canEditActive: boolean;
   onSelectMember: (memberId: string) => void;
 }
 
@@ -22,6 +32,8 @@ export function MemberSpotlight({
   next,
   activeIndex,
   totalCount,
+  tagCatalog,
+  canEditActive,
   onSelectMember,
 }: MemberSpotlightProps) {
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -152,8 +164,17 @@ export function MemberSpotlight({
         key={active.id}
         className="relative z-10 max-w-[1320px] mx-auto px-14 sm:px-20 lg:px-24 pt-12 sm:pt-16 pb-12 lg:pb-0 min-h-[560px] lg:min-h-[620px] flex flex-col justify-between animate-member-dissolve"
       >
-        {/* Indikator Urutan Halus di Pojok Kanan Atas */}
-        <div className="flex items-center justify-end">
+        {/* Indikator Urutan Halus & Tombol Edit Profil di Pojok Kanan Atas */}
+        <div className="flex items-center justify-end gap-3">
+          {canEditActive ? (
+            <Link
+              href="/profil"
+              className="font-anggota-body pressable inline-flex items-center gap-1.5 rounded-full border border-[#3A3538]/20 bg-[#F5F2EC]/90 px-3 py-1 text-[11px] font-medium text-[#2B2529] hover:bg-white transition-colors"
+            >
+              <EditIcon className="h-3 w-3" />
+              <span>Edit Profil</span>
+            </Link>
+          ) : null}
           <span className="font-anggota-serif text-sm tracking-[0.2em] text-[#F5F2EC]/80 lg:text-[#665E63] tabular-nums">
             {String(activeIndex + 1).padStart(2, "0")} /{" "}
             {String(totalCount).padStart(2, "0")}
@@ -272,6 +293,13 @@ export function MemberSpotlight({
                 </dd>
               </div>
             </dl>
+
+            <MemberTagBadges
+              cosmeticSlugs={active.cosmeticTags}
+              accessTags={active.accessTags}
+              tagCatalog={tagCatalog}
+              variant="spotlight"
+            />
           </div>
         </div>
       </div>

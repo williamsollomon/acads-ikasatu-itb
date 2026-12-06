@@ -201,6 +201,25 @@
     font-family: var(--font-anggota-body), system-ui, sans-serif;
   }
 
+  /* Tipografi editorial khusus halaman /dump (terinspirasi referensi Infinite Canvas) */
+  .font-dump-display {
+    font-family: var(--font-dump-display), Georgia, "Times New Roman", serif;
+  }
+
+  .dump-card-transition {
+    transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 680ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 680ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dump-card-transition {
+      transition: box-shadow 160ms ease, border-color 160ms ease;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .folder-float {
       animation: none;

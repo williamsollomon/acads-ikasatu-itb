@@ -47,6 +47,24 @@ export function filterAndGroupMembers(
     if (item.faculty.toLowerCase().includes(normalizedQuery)) return true;
     if (item.major.toLowerCase().includes(normalizedQuery)) return true;
     if (item.quote.toLowerCase().includes(normalizedQuery)) return true;
+    if (
+      item.cosmeticTags?.some(
+        (slug) =>
+          slug.toLowerCase().includes(normalizedQuery) ||
+          slug.replace(/-/g, " ").toLowerCase().includes(normalizedQuery),
+      )
+    ) {
+      return true;
+    }
+    if (
+      item.accessTags?.some(
+        (tag) =>
+          tag.faculty.toLowerCase().includes(normalizedQuery) ||
+          (tag.major?.toLowerCase().includes(normalizedQuery) ?? false),
+      )
+    ) {
+      return true;
+    }
     return item.bio.toLowerCase().includes(normalizedQuery);
   });
 
