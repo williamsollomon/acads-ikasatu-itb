@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import type { MemberItem, MemberRoleType } from "@/data/members";
 import { siteConfig } from "@/data/site";
+import { canEditMemberProfile, type CosmeticTagItem } from "@/lib/auth";
 import {
   filterAndGroupMembers,
   getAdjacentMembers,
-  getMemberYears,
 } from "@/lib/members";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { MemberSpotlight } from "@/components/anggota/MemberSpotlight";
+import { MemberTagBadges } from "@/components/anggota/MemberTagBadges";
 import { CloseIcon, SearchIcon, UserIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +20,14 @@ export interface AnggotaBoardProps {
 
 interface MemberDirectoryCardProps {
   member: MemberItem;
+  tagCatalog: readonly CosmeticTagItem[];
   isSelected: boolean;
   onSelect: (memberId: string) => void;
 }
 
 function MemberDirectoryCard({
   member,
+  tagCatalog,
   isSelected,
   onSelect,
 }: MemberDirectoryCardProps) {
@@ -89,11 +93,11 @@ function MemberDirectoryCard({
           </div>
           <span
             className={cn(
-              "font-mono text-[11px] tabular-nums",
+              "font-mono text-[11px]",
               isSelected ? "text-white/75" : "text-subtle"
             )}
           >
-            {member.year}
+            {member.academicStatus}
           </span>
         </div>
 
@@ -109,24 +113,32 @@ function MemberDirectoryCard({
         >
           {member.major} &middot; {member.academicStatus}
         </p>
+
+        <MemberTagBadges
+          cosmeticSlugs={member.cosmeticTags}
+          accessTags={member.accessTags}
+          tagCatalog={tagCatalog}
+          variant="card"
+          isSelectedCard={isSelected}
+        />
       </div>
     </button>
   );
 }
 
 export function AnggotaBoard({ items }: AnggotaBoardProps) {
+  const { user, membersList, tagCatalog } = useAuth();
+  const resolvedItems = membersList.length > 0 ? membersList : items;
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [yearFilter, setYearFilter] = useState<number | "all">("all");
   const [roleFilter, setRoleFilter] = useState<MemberRoleType | "all">("all");
   const [activeMemberId, setActiveMemberId] = useState<string>(
-    items[0]?.id ?? ""
+    resolvedItems[0]?.id ?? ""
   );
 
-  const availableYears = useMemo(() => getMemberYears(items), [items]);
-
   const yearGroups = useMemo(
-    () => filterAndGroupMembers(items, searchQuery, yearFilter, roleFilter),
-    [items, searchQuery, yearFilter, roleFilter]
+    () => filterAndGroupMembers(resolvedItems, searchQuery, "all", roleFilter),
+    [resolvedItems, searchQuery, roleFilter]
   );
 
   const flatFilteredMembers = useMemo(
@@ -146,8 +158,8 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
   }, [flatFilteredMembers, active]);
 
   const hasExampleItems = useMemo(
-    () => items.some((item) => item.isExample),
-    [items]
+    () => resolvedItems.some((item) => item.isExample),
+    [resolvedItems]
   );
 
   const trimmedQuery = searchQuery.trim();
@@ -168,7 +180,6 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
 
   function handleResetFilters() {
     setSearchQuery("");
-    setYearFilter("all");
     setRoleFilter("all");
   }
 
@@ -197,14 +208,14 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
             </h1>
 
             <p className="text-[16px] sm:text-[18px] leading-[1.6] text-muted max-w-xl mx-auto mb-9">
-              Direktori anggota, alumni, dan Penanggung Jawab (PJ) Ikatan Alumni Santo Thomas 1 di
-              Institut Teknologi Bandung per tahun angkatan.
+              Direktori anggota dan Penanggung Jawab (PJ) Ikatan Alumni Santo Thomas 1 ITB angkatan
+              2026.
             </p>
 
             {/* Search Bar */}
             <div className="relative max-w-xl mx-auto">
               <label htmlFor="anggota-search-input" className="sr-only">
-                Cari nama anggota, PJ, status, fakultas, jurusan, atau tahun angkatan
+                Cari nama anggota, PJ, tag, status, fakultas, atau jurusan
               </label>
               <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle" />
               <input
@@ -212,7 +223,7 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama, PJ, mahasiswa/alumni, fakultas, atau tahun..."
+                placeholder="Cari nama, PJ, tag, fakultas, atau jurusan..."
                 className="h-12 w-full rounded-full bg-white border border-hairline pl-11 pr-11 text-sm sm:text-[15px] text-ink placeholder:text-subtle shadow-subtle focus:border-ink transition-colors"
               />
               {searchQuery ? (
@@ -227,90 +238,47 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
               ) : null}
             </div>
 
-            {/* Filter Tahun Angkatan & Peran */}
-            {availableYears.length > 0 ? (
-              <div className="mt-5 flex flex-col items-center gap-2.5">
-                <div
-                  className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
-                  role="tablist"
-                  aria-label="Filter tahun angkatan anggota"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={yearFilter === "all"}
-                    onClick={() => setYearFilter("all")}
-                    className={cn(
-                      "pressable rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors",
-                      yearFilter === "all"
-                        ? "bg-ink text-white border-ink"
-                        : "bg-white text-muted border-hairline hover:border-neutral-300 hover:text-ink"
-                    )}
-                  >
-                    Semua Angkatan
-                  </button>
-                  {availableYears.map((year) => {
-                    const isSelected = yearFilter === year;
-                    return (
-                      <button
-                        key={year}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => setYearFilter(year)}
-                        className={cn(
-                          "pressable rounded-full px-3.5 py-1.5 text-xs font-medium border tabular-nums transition-colors",
-                          isSelected
-                            ? "bg-diaBlue text-white border-diaBlue"
-                            : "bg-white text-muted border-hairline hover:border-neutral-300 hover:text-ink"
-                        )}
-                      >
-                        {year}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="flex flex-wrap items-center justify-center gap-1.5"
-                  role="tablist"
-                  aria-label="Filter peran anggota"
-                >
-                  {(
-                    [
-                      { id: "all", label: "Semua Peran" },
-                      { id: "pj", label: "PJ Angkatan" },
-                      { id: "anggota", label: "Anggota Biasa" },
-                    ] as const
-                  ).map((roleOption) => {
-                    const isSelected = roleFilter === roleOption.id;
-                    return (
-                      <button
-                        key={roleOption.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => setRoleFilter(roleOption.id)}
-                        className={cn(
-                          "pressable rounded-full px-3 py-1 text-[11px] font-medium border transition-colors",
-                          isSelected
-                            ? "bg-ink text-white border-ink"
-                            : "bg-canvas text-muted border-hairline hover:border-neutral-300 hover:text-ink"
-                        )}
-                      >
-                        {roleOption.label}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Filter Peran (Tanpa Filter Tahun karena Khusus Angkatan 2026) */}
+            <div className="mt-5 flex flex-col items-center gap-2.5">
+              <div
+                className="flex flex-wrap items-center justify-center gap-1.5"
+                role="tablist"
+                aria-label="Filter peran anggota"
+              >
+                {(
+                  [
+                    { id: "all", label: "Semua Peran" },
+                    { id: "pj", label: "PJ Angkatan" },
+                    { id: "anggota", label: "Anggota Biasa" },
+                  ] as const
+                ).map((roleOption) => {
+                  const isSelected = roleFilter === roleOption.id;
+                  return (
+                    <button
+                      key={roleOption.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setRoleFilter(roleOption.id)}
+                      className={cn(
+                        "pressable rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors",
+                        isSelected
+                          ? "bg-ink text-white border-ink"
+                          : "bg-white text-muted border-hairline hover:border-neutral-300 hover:text-ink"
+                      )}
+                    >
+                      {roleOption.label}
+                    </button>
+                  );
+                })}
               </div>
-            ) : null}
+            </div>
           </div>
         </div>
       </section>
 
       {/* Display Spotlight (Tema & Font Referensi) + Direktori Standar */}
-      {items.length === 0 ? (
+      {resolvedItems.length === 0 ? (
         <section className="border-t border-hairline py-14 sm:py-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
             <div className="rounded-[28px] bg-white border border-hairline px-6 py-16 text-center space-y-4 max-w-2xl mx-auto">
@@ -356,6 +324,8 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
             next={next}
             activeIndex={activeIndex}
             totalCount={flatFilteredMembers.length}
+            tagCatalog={tagCatalog}
+            canEditActive={canEditMemberProfile(user, active.id)}
             onSelectMember={setActiveMemberId}
           />
 
@@ -377,7 +347,7 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
                   <div key={group.year} className="space-y-8">
                     <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-hairline pb-4">
                       <h2 className="section-display text-ink tabular-nums">
-                        {group.year}
+                        Angkatan {group.year}
                       </h2>
                       <span className="font-mono text-xs uppercase tracking-wider text-subtle tabular-nums">
                         {group.pjItems.length} PJ &middot; {group.regularItems.length} anggota
@@ -394,6 +364,7 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
                             <MemberDirectoryCard
                               key={member.id}
                               member={member}
+                              tagCatalog={tagCatalog}
                               isSelected={member.id === active.id}
                               onSelect={handleSelectAndScroll}
                             />
@@ -412,6 +383,7 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
                             <MemberDirectoryCard
                               key={member.id}
                               member={member}
+                              tagCatalog={tagCatalog}
                               isSelected={member.id === active.id}
                               onSelect={handleSelectAndScroll}
                             />

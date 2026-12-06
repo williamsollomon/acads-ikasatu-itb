@@ -153,6 +153,74 @@ export const faculties: FacultyInfo[] = [
   },
 ];
 
+export const TPB_MAJOR_OPTION = "Belum Penjurusan (TPB)";
+
+/**
+ * Daftar Program Studi Sarjana (S1) resmi ITB per fakultas/sekolah untuk dropdown pemilihan prodi.
+ * Catatan: Kolom `faculties[...].programs` & `description` di atas tetap menunggu verifikasi
+ * penuh seksi Info Fakultas (PROMPT §5.3).
+ */
+export const FACULTY_PROGRAM_OPTIONS: Record<FacultyCode, readonly string[]> = {
+  FMIPA: ["Matematika", "Fisika", "Astronomi", "Kimia", "Aktuaria"],
+  SITH: [
+    "Biologi",
+    "Mikrobiologi",
+    "Rekayasa Hayati",
+    "Rekayasa Pertanian",
+    "Rekayasa Kehutanan",
+    "Teknologi Pascapanen",
+  ],
+  SF: ["Sains dan Teknologi Farmasi", "Farmasi Klinik dan Komunitas"],
+  FITB: [
+    "Teknik Geologi",
+    "Meteorologi",
+    "Oseanografi",
+    "Teknik Geodesi dan Geomatika",
+  ],
+  FTTM: [
+    "Teknik Pertambangan",
+    "Teknik Perminyakan",
+    "Teknik Geofisika",
+    "Teknik Metalurgi",
+  ],
+  FTI: [
+    "Teknik Kimia",
+    "Teknik Fisika",
+    "Teknik Industri",
+    "Manajemen Rekayasa Industri",
+    "Teknik Pangan",
+    "Teknik Bioenergi dan Kemurgi",
+  ],
+  FTMD: ["Teknik Mesin", "Teknik Dirgantara", "Teknik Material"],
+  FTSL: [
+    "Teknik Sipil",
+    "Teknik Lingkungan",
+    "Teknik Kelautan",
+    "Rekayasa Infrastruktur Lingkungan",
+    "Teknik dan Pengelolaan Sumber Daya Air",
+  ],
+  "STEI-K": ["Teknik Informatika", "Sistem dan Teknologi Informasi"],
+  "STEI-R": [
+    "Teknik Elektro",
+    "Teknik Tenaga Listrik",
+    "Teknik Telekomunikasi",
+    "Teknik Biomedis",
+  ],
+  SAPPK: ["Arsitektur", "Perencanaan Wilayah dan Kota"],
+  FSRD: [
+    "Seni Rupa",
+    "Kriya",
+    "Desain Interior",
+    "Desain Komunikasi Visual",
+    "Desain Produk",
+  ],
+  SBM: ["Manajemen", "Kewirausahaan"],
+};
+
+export function getProgramOptionsForFaculty(code: FacultyCode): string[] {
+  return [...FACULTY_PROGRAM_OPTIONS[code], TPB_MAJOR_OPTION];
+}
+
 export function getFacultyByCode(code: FacultyCode): FacultyInfo {
   return faculties.find((f) => f.code === code) ?? faculties[8];
 }

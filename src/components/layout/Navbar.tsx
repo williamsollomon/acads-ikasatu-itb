@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { siteConfig } from "@/data/site";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { UserIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -47,7 +50,7 @@ export function Navbar() {
     <header className="fixed top-4 sm:top-5 left-0 right-0 z-50 flex flex-col items-center px-4 pointer-events-none">
       <nav
         aria-label="Navigasi utama"
-        className="pointer-events-auto relative overflow-hidden flex items-center justify-between gap-3 sm:gap-5 bg-white/85 backdrop-blur-xl border border-hairline rounded-full pl-4 sm:pl-5 pr-2 py-2 shadow-nav max-w-4xl w-full sm:w-auto"
+        className="pointer-events-auto relative overflow-hidden flex items-center justify-between gap-3 sm:gap-4 bg-white/85 backdrop-blur-xl border border-hairline rounded-full pl-4 sm:pl-5 pr-2 py-2 shadow-nav max-w-5xl w-full sm:w-auto"
       >
         {/* Scroll Progress Hairline */}
         <div
@@ -74,7 +77,7 @@ export function Navbar() {
         </Link>
 
         {/* Clean Nav Links Desktop */}
-        <div className="hidden sm:flex items-center gap-4 lg:gap-5 text-sm">
+        <div className="hidden sm:flex items-center gap-3.5 lg:gap-4 text-sm shrink-0">
           {siteConfig.navigation.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -83,7 +86,7 @@ export function Navbar() {
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "pressable transition-colors",
+                  "pressable transition-colors whitespace-nowrap",
                   isActive ? "text-ink font-medium" : "text-muted hover:text-ink"
                 )}
               >
@@ -93,8 +96,46 @@ export function Navbar() {
           })}
         </div>
 
+        {/* Tombol Masuk / Section Profil — Tepat di antara Dump dan Tag IKASATU */}
+        {user ? (
+          <Link
+            href="/profil"
+            aria-current={pathname.startsWith("/profil") ? "page" : undefined}
+            className={cn(
+              "hidden sm:inline-flex pressable items-center gap-1.5 text-sm whitespace-nowrap shrink-0 transition-colors",
+              pathname.startsWith("/profil")
+                ? "text-ink font-medium"
+                : "text-muted hover:text-ink"
+            )}
+            title={`Profil ${user.role === "admin" ? "Admin" : "Anggota"}: ${user.name}`}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-1.5 w-1.5 rounded-full shrink-0",
+                user.role === "admin" ? "bg-diaBlue" : "bg-emerald-500"
+              )}
+            />
+            <span>Profil</span>
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            aria-current={pathname.startsWith("/login") ? "page" : undefined}
+            className={cn(
+              "hidden sm:inline-flex pressable items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors",
+              pathname.startsWith("/login")
+                ? "bg-ink text-white border-ink"
+                : "bg-canvas text-ink border-hairline hover:border-ink"
+            )}
+          >
+            <UserIcon className="h-3.5 w-3.5" strokeWidth={1.7} />
+            <span>Masuk</span>
+          </Link>
+        )}
+
         {/* Subtle Monospace Identity Indicator */}
-        <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-canvas border border-hairline text-[10px] font-mono text-subtle">
+        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-canvas border border-hairline text-[10px] font-mono text-subtle shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
           <span>IKASATU</span>
         </div>
@@ -160,7 +201,42 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <div className="pt-3 mt-1 border-t border-hairline">
+            <div className="pt-2 mt-1 border-t border-hairline space-y-2">
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/profil"
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      "pressable flex-1 rounded-full border px-4 py-2.5 text-xs font-medium text-center truncate",
+                      pathname.startsWith("/profil")
+                        ? "bg-ink text-white border-ink"
+                        : "bg-canvas border-hairline text-ink"
+                    )}
+                  >
+                    Profil ({user.role === "admin" ? "Admin" : user.name.split(" ")[0]})
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void logout();
+                    }}
+                    className="pressable rounded-full border border-hairline px-3.5 py-2.5 text-xs font-medium text-muted hover:text-ink"
+                  >
+                    Keluar
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="pressable flex w-full items-center justify-center gap-1.5 rounded-full bg-canvas border border-hairline px-5 py-2.5 text-sm font-medium text-ink"
+                >
+                  <UserIcon className="h-4 w-4" strokeWidth={1.6} />
+                  <span>Masuk / Daftar Anggota</span>
+                </Link>
+              )}
               <a
                 href={siteConfig.contactUs.href}
                 onClick={() => setMenuOpen(false)}
