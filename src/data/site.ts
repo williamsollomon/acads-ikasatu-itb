@@ -17,13 +17,21 @@ export interface PlaceholderLink {
  */
 export const siteConfig = {
   name: "Acads Ikasatu ITB",
-  shortName: "acads",
+  shortName: "ACADS",
   tagline: "Ikasatu ITB Solid",
   organization: "Ikatan Alumni Santo Thomas 1 (Ikasatu) ITB",
   description:
     "Arsip materi kuliah, informasi fakultas dan program studi, kalkulator IPK, serta ruang dokumentasi anggota Ikasatu di Institut Teknologi Bandung.",
   navigation: [
     { label: "Academic", href: "/academic" },
+    { label: "Achievements", href: "/achievements" },
+    { label: "Anggota", href: "/anggota" },
+    { label: "Dump", href: "/dump" },
+  ] satisfies NavItem[],
+  footerNavigation: [
+    { label: "Academic", href: "/academic" },
+    { label: "Achievements", href: "/achievements" },
+    { label: "Anggota", href: "/anggota" },
     { label: "Dump", href: "/dump" },
     { label: "Changelog", href: "/changelog" },
   ] satisfies NavItem[],

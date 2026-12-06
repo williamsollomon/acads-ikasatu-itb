@@ -1,6 +1,7 @@
 "use client";
 
 import { faculties, getFacultyByCode, type FacultyCode } from "@/data/faculties";
+import { ExternalArrowIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export interface FacultyInfoSectionProps {
@@ -120,20 +121,7 @@ export function FacultyInfoSection({
                           className="pressable inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-hairline px-4 py-2 text-xs sm:text-sm font-medium text-ink hover:border-ink shrink-0"
                         >
                           <span>Info selengkapnya</span>
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            className="h-3.5 w-3.5"
-                          >
-                            <path
-                              d="M5 11L11 5M11 5H6.5M11 5V9.5"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
+                          <ExternalArrowIcon />
                         </a>
                       </div>
                     ))}

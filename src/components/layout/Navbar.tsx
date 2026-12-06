@@ -47,7 +47,7 @@ export function Navbar() {
     <header className="fixed top-4 sm:top-5 left-0 right-0 z-50 flex flex-col items-center px-4 pointer-events-none">
       <nav
         aria-label="Navigasi utama"
-        className="pointer-events-auto relative overflow-hidden flex items-center justify-between gap-3 sm:gap-7 bg-white/85 backdrop-blur-xl border border-hairline rounded-full pl-4 sm:pl-5 pr-2 py-2 shadow-nav max-w-2xl w-full sm:w-auto"
+        className="pointer-events-auto relative overflow-hidden flex items-center justify-between gap-3 sm:gap-5 bg-white/85 backdrop-blur-xl border border-hairline rounded-full pl-4 sm:pl-5 pr-2 py-2 shadow-nav max-w-4xl w-full sm:w-auto"
       >
         {/* Scroll Progress Hairline */}
         <div
@@ -74,7 +74,7 @@ export function Navbar() {
         </Link>
 
         {/* Clean Nav Links Desktop */}
-        <div className="hidden sm:flex items-center gap-6 text-sm">
+        <div className="hidden sm:flex items-center gap-4 lg:gap-5 text-sm">
           {siteConfig.navigation.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (

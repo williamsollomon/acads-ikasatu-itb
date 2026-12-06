@@ -1,4 +1,5 @@
 import { forwardRef, useId, type SelectHTMLAttributes } from "react";
+import { ChevronDownIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export interface SelectOption {
@@ -46,20 +47,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
             </option>
           ))}
         </select>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="none"
+        <ChevronDownIcon
           className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle"
-        >
-          <path
-            d="M5.5 7.75L10 12.25L14.5 7.75"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+          strokeWidth={1.5}
+        />
       </div>
       {hint ? (
         <p id={`${selectId}-hint`} className="text-xs text-subtle">

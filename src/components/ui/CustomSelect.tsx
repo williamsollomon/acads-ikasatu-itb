@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { CheckIcon, ChevronDownIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export interface CustomSelectOption<T extends string = string> {
@@ -262,23 +263,12 @@ export function CustomSelect<T extends string = string>({
           </span>
         </span>
 
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="none"
+        <ChevronDownIcon
           className={cn(
             "h-4 w-4 shrink-0 text-subtle transition-transform duration-200",
             open && "rotate-180 text-ink"
           )}
-        >
-          <path
-            d="M5.5 7.75L10 12.25L14.5 7.75"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        />
       </button>
 
       {mounted && open && menuPos
@@ -361,20 +351,7 @@ export function CustomSelect<T extends string = string>({
                         </span>
                       ) : null}
                       {isSelected ? (
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          className="h-3.5 w-3.5 text-diaBlue"
-                        >
-                          <path
-                            d="M3.25 8.5L6.5 11.75L12.75 4.75"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
+                        <CheckIcon className="h-3.5 w-3.5 text-diaBlue" strokeWidth={1.8} />
                       ) : null}
                     </span>
                   </li>
