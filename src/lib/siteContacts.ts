@@ -19,14 +19,14 @@ export interface ContactPerson {
 export const DEFAULT_CONTACT_PERSONS: readonly ContactPerson[] = [
   {
     id: "cp-1",
-    label: "CP 1",
-    name: "Penanggungjawab 1 IKASATU ITB",
+    label: "Penanggung Jawab 1",
+    name: "Rezon",
     phone: "082368932200",
   },
   {
     id: "cp-2",
-    label: "CP 2",
-    name: "Penanggungjawab 2 IKASATU ITB",
+    label: "Penanggung Jawab 2",
+    name: "Bezaleel",
     phone: "081260990326",
   },
 ] as const;
@@ -84,12 +84,12 @@ export function validateContactPersons(rawList: unknown): {
     const obj = entry as Record<string, unknown>;
     const label =
       typeof obj.label === "string" && obj.label.trim()
-        ? obj.label.trim().slice(0, 24)
-        : `CP ${idx + 1}`;
+        ? obj.label.trim().slice(0, 36)
+        : `Penanggung Jawab ${idx + 1}`;
     const name =
       typeof obj.name === "string" && obj.name.trim()
         ? obj.name.trim().slice(0, 80)
-        : `Penanggungjawab ${idx + 1} IKASATU ITB`;
+        : `Penanggung Jawab ${idx + 1} IKASATU ITB`;
     const phoneRaw = typeof obj.phone === "string" ? obj.phone.trim() : "";
     const digits = normalizePhoneDigits(phoneRaw);
 

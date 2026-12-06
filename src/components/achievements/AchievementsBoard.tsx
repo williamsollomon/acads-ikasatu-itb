@@ -28,13 +28,14 @@ import {
 import { CloseIcon, PlusIcon, SearchIcon, ShieldIcon, TrophyIcon } from "@/components/ui/Icons";
 
 export interface AchievementsBoardProps {
-  items: readonly AchievementItem[];
+  items?: readonly AchievementItem[];
 }
 
-export function AchievementsBoard({ items: seedItems }: AchievementsBoardProps) {
-  const { configured, user } = useAuth();
+export function AchievementsBoard({ items: _seedItems }: AchievementsBoardProps) {
+  const { configured, loading: authLoading, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
-  const [items, setItems] = useState<AchievementItem[]>(() => [...seedItems]);
+  const [items, setItems] = useState<AchievementItem[]>([]);
+  const [loadingItems, setLoadingItems] = useState(true);
   const [requests, setRequests] = useState<AchievementChangeRequest[]>([]);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -44,9 +45,12 @@ export function AchievementsBoard({ items: seedItems }: AchievementsBoardProps) 
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const loadAchievementsData = useCallback(async () => {
+    if (authLoading) return;
+    setLoadingItems(true);
     if (!configured) {
       setItems(loadDemoAchievements());
       setRequests(loadDemoAchievementRequests());
+      setLoadingItems(false);
       return;
     }
 
@@ -58,17 +62,17 @@ export function AchievementsBoard({ items: seedItems }: AchievementsBoardProps) 
         requests?: AchievementChangeRequest[];
       };
       if (res.ok && data.configured) {
-        if (Array.isArray(data.items) && data.items.length > 0) {
-          setItems(data.items);
-        }
+        setItems(Array.isArray(data.items) ? data.items : []);
         if (Array.isArray(data.requests)) {
           setRequests(data.requests);
         }
       }
     } catch {
       // Pertahankan state terakhir jika offline
+    } finally {
+      setLoadingItems(false);
     }
-  }, [configured]);
+  }, [authLoading, configured]);
 
   useEffect(() => {
     void loadAchievementsData();
@@ -77,11 +81,6 @@ export function AchievementsBoard({ items: seedItems }: AchievementsBoardProps) 
   const yearGroups = useMemo(
     () => filterAndGroupAchievements(items, searchQuery),
     [items, searchQuery],
-  );
-
-  const hasExampleItems = useMemo(
-    () => items.some((item) => item.isExample),
-    [items],
   );
 
   const canAdd = canAddAchievement(user);
@@ -376,17 +375,13 @@ export function AchievementsBoard({ items: seedItems }: AchievementsBoardProps) 
             />
           )}
 
-          {hasExampleItems && items.length > 0 ? (
-            <div className="rounded-2xl bg-white border border-hairline px-4 py-3 text-xs sm:text-sm text-muted flex flex-wrap items-center justify-between gap-2">
-              <span>
-                Entri bertanda <strong className="font-medium text-ink">[Contoh]</strong> merupakan
-                placeholder. Ganti atau tambahkan data prestasi asli langsung setelah masuk akun
-                atau lewat <code className="font-mono text-xs text-ink">src/data/achievements.ts</code>.
-              </span>
+          {loadingItems && items.length === 0 ? (
+            <div className="rounded-[28px] bg-white border border-hairline px-6 py-16 text-center max-w-2xl mx-auto">
+              <p className="font-mono text-xs uppercase tracking-widest text-subtle">
+                Memuat data prestasi...
+              </p>
             </div>
-          ) : null}
-
-          {items.length === 0 ? (
+          ) : items.length === 0 ? (
             <div className="rounded-[28px] bg-white border border-hairline px-6 py-16 text-center space-y-4 max-w-2xl mx-auto">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas border border-hairline text-subtle">
                 <TrophyIcon />

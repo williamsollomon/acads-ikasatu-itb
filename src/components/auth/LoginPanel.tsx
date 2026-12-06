@@ -9,7 +9,6 @@ import {
   type FacultyCode,
 } from "@/data/faculties";
 import type { AccountRole } from "@/lib/auth";
-import { DEMO_INVITE_CODE } from "@/lib/demoStore";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
 import { KeyIcon, ShieldIcon, UserIcon } from "@/components/ui/Icons";
@@ -19,7 +18,7 @@ type AuthModeTab = "login" | "register";
 
 export function LoginPanel() {
   const router = useRouter();
-  const { configured, user, login, register, logout } = useAuth();
+  const { user, login, register, logout } = useAuth();
 
   const [selectedAccountType, setSelectedAccountType] =
     useState<AccountRole>("anggota");
@@ -106,25 +105,6 @@ export function LoginPanel() {
       });
       if (!res.ok) {
         setError(res.error ?? "Pendaftaran gagal.");
-        return;
-      }
-      router.push("/profil");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDemoQuickLogin(
-    demoEmail: string,
-    demoPassword: string,
-    expectedRole: AccountRole,
-  ) {
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await login(demoEmail, demoPassword, expectedRole);
-      if (!res.ok) {
-        setError(res.error ?? "Gagal login simulasi.");
         return;
       }
       router.push("/profil");
@@ -344,45 +324,6 @@ export function LoginPanel() {
                 ? "Masuk sebagai Admin"
                 : "Masuk sebagai Anggota"}
             </button>
-
-            {!configured && (
-              <div className="pt-2 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <span className="font-mono text-[11px] text-subtle">
-                  Mode simulasi lokal (.env.local kosong)
-                </span>
-                {isAdminSelected ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void handleDemoQuickLogin(
-                        "admin@ikasatu.demo",
-                        "admin123",
-                        "admin",
-                      )
-                    }
-                    className="pressable rounded-full bg-canvas border border-hairline px-4 py-2 text-xs font-medium text-ink hover:border-ink disabled:opacity-50"
-                  >
-                    Coba Cepat Admin (Demo)
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void handleDemoQuickLogin(
-                        "anggota@ikasatu.demo",
-                        "anggota123",
-                        "anggota",
-                      )
-                    }
-                    className="pressable rounded-full bg-canvas border border-hairline px-4 py-2 text-xs font-medium text-ink hover:border-ink disabled:opacity-50"
-                  >
-                    Coba Cepat Anggota STEI-K (Demo)
-                  </button>
-                )}
-              </div>
-            )}
           </form>
         ) : (
           <form onSubmit={handleRegisterSubmit} className="space-y-4">
@@ -399,11 +340,7 @@ export function LoginPanel() {
                 required
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
-                placeholder={
-                  configured
-                    ? "Masukkan kode undangan dari pengurus"
-                    : `Contoh simulasi: ${DEMO_INVITE_CODE}`
-                }
+                placeholder="Masukkan kode undangan dari pengurus"
                 className="h-11 w-full rounded-xl bg-canvas border border-hairline px-3.5 text-sm text-ink placeholder:text-subtle focus:border-ink focus:outline-none"
               />
             </div>

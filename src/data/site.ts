@@ -30,7 +30,7 @@ export interface PlaceholderLink {
 export const siteConfig = {
   name: "Acads Ikasatu ITB",
   shortName: "ACADS",
-  tagline: "IKASATU ITB, Solid",
+  tagline: "IKASATU ITB",
   organization: "Ikatan Alumni Santo Thomas 1 (Ikasatu) ITB",
   description:
     "Arsip materi kuliah, informasi fakultas dan program studi, kalkulator IPK, serta ruang dokumentasi anggota Ikasatu di Institut Teknologi Bandung.",

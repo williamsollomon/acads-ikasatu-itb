@@ -123,8 +123,8 @@ export function ContactModalProvider({ children }: { children: ReactNode }) {
       ...prev,
       {
         id: `cp-${Date.now().toString(36)}`,
-        label: `CP ${nextNum}`,
-        name: `Penanggungjawab ${nextNum} IKASATU ITB`,
+        label: `Penanggung Jawab ${nextNum}`,
+        name: "",
         phone: "",
       },
     ]);
@@ -222,7 +222,7 @@ export function ContactModalProvider({ children }: { children: ReactNode }) {
                       Hubungi Kami
                     </h2>
                     <p className="mt-1 text-xs sm:text-sm text-muted">
-                      Penanggungjawab (PJ) IKASATU ITB Angkatan 2026
+                      Penanggung Jawab (PJ) IKASATU ITB Angkatan 2026
                     </p>
                   </div>
 
@@ -276,12 +276,12 @@ export function ContactModalProvider({ children }: { children: ReactNode }) {
                               <input
                                 type="text"
                                 required
-                                maxLength={24}
+                                maxLength={36}
                                 value={cp.label}
                                 onChange={(e) =>
                                   handleDraftChange(idx, "label", e.target.value)
                                 }
-                                placeholder="Label (mis. CP 1)"
+                                placeholder="Label (mis. Penanggung Jawab 1)"
                                 aria-label={`Label kontak ${idx + 1}`}
                                 className="h-10 rounded-xl bg-white border border-hairline px-3 text-sm text-ink focus:border-ink focus:outline-none"
                               />
@@ -307,8 +307,8 @@ export function ContactModalProvider({ children }: { children: ReactNode }) {
                               onChange={(e) =>
                                 handleDraftChange(idx, "name", e.target.value)
                               }
-                              placeholder="Nama / keterangan penanggungjawab"
-                              aria-label={`Nama penanggungjawab ${idx + 1}`}
+                              placeholder="Nama penanggung jawab"
+                              aria-label={`Nama penanggung jawab ${idx + 1}`}
                               className="h-10 w-full rounded-xl bg-white border border-hairline px-3 text-sm text-ink focus:border-ink focus:outline-none"
                             />
                           </div>

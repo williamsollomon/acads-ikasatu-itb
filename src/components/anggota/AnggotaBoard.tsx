@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { MemberItem, MemberRoleType } from "@/data/members";
 import { siteConfig } from "@/data/site";
 import { canEditMemberProfile, normalizeInstagramHandle, type CosmeticTagItem } from "@/lib/auth";
@@ -144,8 +144,18 @@ function MemberDirectoryCard({
 }
 
 export function AnggotaBoard({ items }: AnggotaBoardProps) {
-  const { user, membersList, tagCatalog } = useAuth();
-  const resolvedItems = membersList.length > 0 ? membersList : items;
+  const { configured, loading, user, membersList, tagCatalog, refreshAll } = useAuth();
+
+  useEffect(() => {
+    void refreshAll();
+  }, [refreshAll]);
+
+  const resolvedItems =
+    configured || loading
+      ? membersList
+      : membersList.length > 0
+      ? membersList
+      : items;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<MemberRoleType | "all">("all");
@@ -173,11 +183,6 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
     const idx = flatFilteredMembers.findIndex((m) => m.id === active.id);
     return idx >= 0 ? idx : 0;
   }, [flatFilteredMembers, active]);
-
-  const hasExampleItems = useMemo(
-    () => resolvedItems.some((item) => item.isExample),
-    [resolvedItems]
-  );
 
   const trimmedQuery = searchQuery.trim();
 
@@ -225,7 +230,7 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
             </h1>
 
             <p className="text-[16px] sm:text-[18px] leading-[1.6] text-muted max-w-xl mx-auto mb-9">
-              Penanggungjawab (Pj) dan Anggota Ikatan Alumni Santo Thomas 1 ITB Angkatan 2026
+              Penanggung Jawab (PJ) dan Anggota Ikatan Alumni Santo Thomas 1 ITB Angkatan 2026
             </p>
 
             {/* Search Bar */}
@@ -294,7 +299,17 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
       </section>
 
       {/* Display Spotlight (Tema & Font Referensi) + Direktori Standar */}
-      {resolvedItems.length === 0 ? (
+      {loading && resolvedItems.length === 0 ? (
+        <section className="border-t border-hairline py-14 sm:py-20">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+            <div className="rounded-[28px] bg-white border border-hairline px-6 py-16 text-center max-w-2xl mx-auto">
+              <p className="font-mono text-xs uppercase tracking-widest text-subtle">
+                Memuat data anggota...
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : resolvedItems.length === 0 ? (
         <section className="border-t border-hairline py-14 sm:py-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
             <div className="rounded-[28px] bg-white border border-hairline px-6 py-16 text-center space-y-4 max-w-2xl mx-auto">
@@ -348,16 +363,6 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
           {/* Direktori Anggota per Tahun (Tema Standar Website) */}
           <section className="py-14 sm:py-20">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-8 space-y-12">
-              {hasExampleItems ? (
-                <div className="rounded-2xl bg-white border border-hairline px-4 py-3 text-xs sm:text-sm text-muted">
-                  Entri bertanda <strong className="font-medium text-ink">(Contoh)</strong> merupakan
-                  placeholder. Ganti atau tambahkan profil PJ &amp; anggota asli (termasuk{" "}
-                  <code className="font-mono text-xs text-ink">bgColor</code> &amp;{" "}
-                  <code className="font-mono text-xs text-ink">bgImageUrl</code>) di{" "}
-                  <code className="font-mono text-xs text-ink">src/data/members.ts</code>.
-                </div>
-              ) : null}
-
               <div id="direktori-anggota" className="space-y-14 scroll-mt-24">
                 {yearGroups.map((group) => (
                   <div key={group.year} className="space-y-8">

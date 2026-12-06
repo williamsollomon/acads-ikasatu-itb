@@ -82,12 +82,58 @@ export async function PATCH(request: Request) {
     if (patch.lineId !== undefined) dbPatch.line_id = patch.lineId;
     if (patch.cosmeticTags !== undefined) dbPatch.cosmetic_tags = patch.cosmeticTags;
 
-    const { data: updated, error } = await adminClient
-      .from("profiles")
-      .update(dbPatch)
-      .eq("id", sessionUser.id)
-      .select("*")
-      .single();
+    let updated: unknown = null;
+    let error: unknown = null;
+
+    if (!currentProfile) {
+      const upsertPayload = {
+        id: sessionUser.id,
+        email: sessionUser.email,
+        role: sessionUser.role,
+        member_id: sessionUser.memberId,
+        name: patch.name ?? sessionUser.name,
+        year: 2026,
+        academic_status: "Mahasiswa",
+        role_type: sessionUser.role === "admin" ? "pj" : "anggota",
+        faculty: ownFaculty,
+        major: patch.major ?? "Teknik Informatika",
+        quote: patch.quote ?? "Salam kenal dari anggota Ikasatu ITB.",
+        bio:
+          patch.bio ??
+          (sessionUser.role === "admin"
+            ? "Penanggung Jawab & Admin IKASATU ITB Angkatan 2026."
+            : "Anggota IKASATU ITB Angkatan 2026."),
+        photo_url: patch.photoUrl ?? null,
+        bg_color: patch.bgColor ?? "#524352",
+        bg_image_url: patch.bgImageUrl ?? null,
+        profile_url: patch.profileUrl ?? null,
+        profile_label: patch.profileLabel ?? null,
+        instagram: patch.instagram ?? null,
+        line_id: patch.lineId ?? null,
+        cosmetic_tags: patch.cosmeticTags ?? [],
+        access_tags:
+          patch.major !== undefined
+            ? syncOwnFacultyMajorAccessTags([], ownFaculty, patch.major)
+            : [],
+        updated_at: new Date().toISOString(),
+      };
+      const res = await adminClient
+        .from("profiles")
+        .upsert(upsertPayload, { onConflict: "id" })
+        .select("*")
+        .single();
+      updated = res.data;
+      error = res.error;
+    } else {
+      const res = await adminClient
+        .from("profiles")
+        .update(dbPatch)
+        .eq("id", sessionUser.id)
+        .select("*")
+        .single();
+      updated = res.data;
+      error = res.error;
+    }
 
     if (error || !updated) {
       return NextResponse.json(

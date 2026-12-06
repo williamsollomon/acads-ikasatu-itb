@@ -54,7 +54,6 @@ export function DumpCanvas() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [configured, setConfigured] = useState(false);
-  const [usingSamples, setUsingSamples] = useState(false);
 
   const [viewMode, setViewMode] = useState<DumpViewMode>("scattered");
   const [camera, setCamera] = useState<CameraState>({ x: 0, y: 0, zoom: 1 });
@@ -116,10 +115,8 @@ export function DumpCanvas() {
 
       if (!isConf) {
         setPhotos(loadDemoDumpPhotos());
-        setUsingSamples(true);
       } else {
         setPhotos(payload.photos ?? []);
-        setUsingSamples(false);
       }
     } catch {
       setFetchError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
@@ -520,28 +517,6 @@ export function DumpCanvas() {
             </p>
           </div>
         </header>
-
-        {/* Subtle Notice ketika mode pratinjau lokal [Contoh] */}
-        {!loading && usingSamples && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-[#E5E0D5] px-4 py-2.5 text-xs text-[#5B564D]">
-            <p>
-              <span className="font-mono uppercase tracking-[0.12em] text-[#171614] mr-2">
-                [Pratinjau Contoh]
-              </span>
-              Menampilkan kartu contoh lokal karena variabel Supabase di{" "}
-              <code className="font-mono text-[#171614]">.env.local</code> belum diisi.
-            </p>
-            {canUpload ? (
-              <button
-                type="button"
-                onClick={() => setUploadOpen(true)}
-                className="font-medium text-[#171614] underline underline-offset-4 hover:text-[#0358F7]"
-              >
-                Lihat alur unggah
-              </button>
-            ) : null}
-          </div>
-        )}
 
         <DumpStageStatus
           loading={loading}

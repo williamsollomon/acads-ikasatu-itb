@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     }
 
     const adminClient = getSupabaseAdminClient();
-    const { data: profile } = await adminClient
+    const { data: existingProfile } = await adminClient
       .from("profiles")
       .select("*")
       .eq("id", data.user.id)
@@ -60,15 +60,70 @@ export async function POST(request: Request) {
 
     const allowlist = getAllowedAdminEmails();
     const isEnvAdmin =
-      allowlist.length > 0 ? allowlist.includes(email) : !profile;
+      allowlist.length > 0 ? allowlist.includes(email) : !existingProfile;
+
+    let profile = existingProfile as ProfileRow | null;
+
+    if (profile && isEnvAdmin && profile.role !== "admin") {
+      const { data: promoted } = await adminClient
+        .from("profiles")
+        .update({ role: "admin", updated_at: new Date().toISOString() })
+        .eq("id", data.user.id)
+        .select("*")
+        .single();
+      if (promoted) {
+        profile = promoted as ProfileRow;
+      }
+    }
+
+    if (!profile) {
+      const rawMetaName =
+        typeof data.user.user_metadata?.name === "string"
+          ? data.user.user_metadata.name.trim()
+          : "";
+      const emailPrefix = email.split("@")[0]?.trim() || "Anggota";
+      const displayName =
+        rawMetaName ||
+        `${emailPrefix.charAt(0).toUpperCase()}${emailPrefix.slice(1)}`;
+      const fallbackRole = isEnvAdmin ? "admin" : "anggota";
+      const { data: inserted } = await adminClient
+        .from("profiles")
+        .upsert(
+          {
+            id: data.user.id,
+            email,
+            role: fallbackRole,
+            member_id: `${fallbackRole}-2026-${data.user.id.slice(0, 8)}`,
+            name: displayName.slice(0, 80),
+            year: 2026,
+            academic_status: "Mahasiswa",
+            role_type: isEnvAdmin ? "pj" : "anggota",
+            faculty: "STEI-K",
+            major: "Teknik Informatika",
+            quote: "Salam kenal dari anggota Ikasatu ITB.",
+            bio: isEnvAdmin
+              ? "Penanggung Jawab & Admin IKASATU ITB Angkatan 2026."
+              : "Anggota IKASATU ITB Angkatan 2026.",
+            bg_color: "#524352",
+            cosmetic_tags: [],
+            access_tags: [],
+          },
+          { onConflict: "id" },
+        )
+        .select("*")
+        .single();
+      if (inserted) {
+        profile = inserted as ProfileRow;
+      }
+    }
 
     const authUser = profile
-      ? rowToAuthUser(profile as ProfileRow)
+      ? rowToAuthUser(profile)
       : {
           id: data.user.id,
           email,
           role: isEnvAdmin ? ("admin" as const) : ("anggota" as const),
-          memberId: `member-${data.user.id.slice(0, 8)}`,
+          memberId: `${isEnvAdmin ? "admin" : "anggota"}-2026-${data.user.id.slice(0, 8)}`,
           name: email.split("@")[0] || "Anggota",
           cosmeticTags: [],
           accessTags: [],
