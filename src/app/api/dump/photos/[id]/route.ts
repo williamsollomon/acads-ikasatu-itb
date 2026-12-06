@@ -49,7 +49,7 @@ export async function PATCH(
 
   if (!canEditDumpPhoto(sessionUser, row.owner_user_id)) {
     return NextResponse.json(
-      { error: "Kamu hanya bisa mengedit foto milikmu sendiri." },
+      { error: "Silakan masuk terlebih dahulu untuk mengedit foto ini." },
       { status: 403 },
     );
   }
@@ -119,7 +119,7 @@ export async function DELETE(
 
   if (!canEditDumpPhoto(sessionUser, row.owner_user_id)) {
     return NextResponse.json(
-      { error: "Kamu hanya bisa menghapus foto milikmu sendiri." },
+      { error: "Silakan masuk terlebih dahulu untuk menghapus foto ini." },
       { status: 403 },
     );
   }

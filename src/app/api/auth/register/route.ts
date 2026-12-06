@@ -4,6 +4,8 @@ import { FACULTY_CODES, type FacultyCode } from "@/data/faculties";
 import { buildInitialAccessTagsForMember } from "@/lib/auth";
 import { rowToAuthUser, SESSION_COOKIE, type ProfileRow } from "@/lib/authServer";
 import {
+  DUMP_ADMIN_COOKIE,
+  getAllowedAdminEmails,
   getSupabaseAdminClient,
   getSupabaseAnonClient,
   isSupabaseConfigured,
@@ -92,23 +94,30 @@ export async function POST(request: Request) {
       );
     }
 
-    const memberId = `anggota-${yearNum}-${randomUUID().slice(0, 8)}`;
+    const allowlist = getAllowedAdminEmails();
+    const isEnvAdmin = allowlist.includes(email);
+    const assignedRole = isEnvAdmin ? "admin" : "anggota";
+    const assignedRoleType = isEnvAdmin ? "pj" : "anggota";
+
+    const memberId = `${assignedRole}-${yearNum}-${randomUUID().slice(0, 8)}`;
     const initialAccessTags = buildInitialAccessTagsForMember(faculty, major);
     const { data: insertedProfile, error: profileError } = await adminClient
       .from("profiles")
       .insert({
         id: created.user.id,
         email,
-        role: "anggota",
+        role: assignedRole,
         member_id: memberId,
         name,
         year: yearNum,
         academic_status: "Mahasiswa",
-        role_type: "anggota",
+        role_type: assignedRoleType,
         faculty,
         major: major || "Belum diisi",
         quote: "Salam kenal dari anggota Ikasatu ITB.",
-        bio: `Anggota ${faculty} angkatan ${yearNum}.`,
+        bio: isEnvAdmin
+          ? "Penanggung Jawab & Admin IKASATU ITB Angkatan 2026."
+          : `Anggota ${faculty} angkatan ${yearNum}.`,
         bg_color: "#524352",
         cosmetic_tags: [],
         access_tags: initialAccessTags,
@@ -139,13 +148,17 @@ export async function POST(request: Request) {
     );
 
     if (signedIn.session?.access_token) {
-      response.cookies.set(SESSION_COOKIE, signedIn.session.access_token, {
+      const cookieOpts = {
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: "lax" as const,
         secure: process.env.NODE_ENV === "production",
         path: "/",
         maxAge: 60 * 60 * 12,
-      });
+      };
+      response.cookies.set(SESSION_COOKIE, signedIn.session.access_token, cookieOpts);
+      if (isEnvAdmin) {
+        response.cookies.set(DUMP_ADMIN_COOKIE, signedIn.session.access_token, cookieOpts);
+      }
     }
 
     return response;

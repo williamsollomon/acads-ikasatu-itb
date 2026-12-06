@@ -13,6 +13,7 @@ import {
   isAdmin,
   sanitizeSelfProfilePatch,
   slugifyTagLabel,
+  syncOwnFacultyAccessTags,
   syncOwnFacultyMajorAccessTags,
   type AuthUser,
 } from "@/lib/auth";
@@ -87,39 +88,41 @@ describe("aturan hak akses Admin vs Anggota", () => {
     expect(canManageFacultyAccess(null, "STEI-K")).toBe(false);
   });
 
-  it("membatasi edit foto dump pada pemilik foto atau admin", () => {
+  it("mengizinkan setiap akun yang sudah masuk untuk mengedit/menghapus foto dump tanpa izin admin", () => {
     expect(canEditDumpPhoto(MEMBER_USER, "u-member")).toBe(true);
-    expect(canEditDumpPhoto(MEMBER_USER, "u-lain")).toBe(false);
+    expect(canEditDumpPhoto(MEMBER_USER, "u-lain")).toBe(true);
     expect(canEditDumpPhoto(ADMIN_USER, "u-lain")).toBe(true);
+    expect(canEditDumpPhoto(null, "u-member")).toBe(false);
   });
 });
 
-describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi", () => {
-  it("membuang field terlarang seperti role, accessTags, roleType, dan tag tidak terdaftar, serta memvalidasi major dan kontak opsional", () => {
+describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi/fakultas", () => {
+  it("mengizinkan anggota mengubah fakultas & prodi sendiri serta membuang field eskalasi role/accessTags", () => {
     const allowed = DEFAULT_COSMETIC_TAGS.map((t) => t.slug);
     const steikMajors = getProgramOptionsForFaculty("STEI-K");
 
     const cleaned = sanitizeSelfProfilePatch(
       {
         name: "Budi Baru",
-        major: "Sistem dan Teknologi Informasi",
+        faculty: "FTMD",
+        major: "Teknik Mesin",
         quote: "Gas terus!",
         bgColor: "#3f4c46",
         instagram: "@budi.itb",
         lineId: "budi_line",
         cosmeticTags: ["si-imut", "tag-ilegal"],
-        // percobaan eskalasi hak akses:
+        // percobaan eskalasi hak akses tetap diblokir:
         role: "admin",
         roleType: "pj",
         accessTags: [{ faculty: "FTI" }],
-        faculty: "FTMD",
       },
       allowed,
       steikMajors,
     ) as Record<string, unknown>;
 
     expect(cleaned.name).toBe("Budi Baru");
-    expect(cleaned.major).toBe("Sistem dan Teknologi Informasi");
+    expect(cleaned.faculty).toBe("FTMD");
+    expect(cleaned.major).toBe("Teknik Mesin");
     expect(cleaned.bgColor).toBe("#3F4C46");
     expect(cleaned.instagram).toBe("budi.itb");
     expect(cleaned.lineId).toBe("budi_line");
@@ -127,18 +130,18 @@ describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi", () => {
     expect(cleaned).not.toHaveProperty("role");
     expect(cleaned).not.toHaveProperty("roleType");
     expect(cleaned).not.toHaveProperty("accessTags");
-    expect(cleaned).not.toHaveProperty("faculty");
     expect(cleaned).not.toHaveProperty("academicStatus");
 
     const invalidMajorCleaned = sanitizeSelfProfilePatch(
-      { major: "Teknik Mesin" },
+      { faculty: "STEI-K", major: "Teknik Mesin" },
       allowed,
       steikMajors,
     );
+    expect(invalidMajorCleaned.faculty).toBe("STEI-K");
     expect(invalidMajorCleaned.major).toBeUndefined();
   });
 
-  it("membentuk dan menyinkronkan accessTags fakultas/prodi saat registrasi dan ubah prodi", () => {
+  it("membentuk dan menyinkronkan accessTags saat registrasi, ubah prodi, atau ubah fakultas", () => {
     expect(buildInitialAccessTagsForMember("STEI-K", "Teknik Informatika")).toEqual([
       { faculty: "STEI-K", major: "Teknik Informatika" },
     ]);
@@ -156,6 +159,20 @@ describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi", () => {
     );
     expect(synced).toEqual([
       { faculty: "STEI-K", major: "Sistem dan Teknologi Informasi" },
+      { faculty: "SBM", major: "Manajemen" },
+    ]);
+
+    const switchedFaculty = syncOwnFacultyAccessTags(
+      [
+        { faculty: "STEI-K", major: "Teknik Informatika" },
+        { faculty: "SBM", major: "Manajemen" },
+      ],
+      "STEI-K",
+      "FTMD",
+      "Teknik Mesin",
+    );
+    expect(switchedFaculty).toEqual([
+      { faculty: "FTMD", major: "Teknik Mesin" },
       { faculty: "SBM", major: "Manajemen" },
     ]);
   });

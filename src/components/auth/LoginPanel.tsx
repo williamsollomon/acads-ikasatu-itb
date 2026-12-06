@@ -8,10 +8,9 @@ import {
   getProgramOptionsForFaculty,
   type FacultyCode,
 } from "@/data/faculties";
-import type { AccountRole } from "@/lib/auth";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
-import { KeyIcon, ShieldIcon, UserIcon } from "@/components/ui/Icons";
+import { UserIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 type AuthModeTab = "login" | "register";
@@ -20,8 +19,6 @@ export function LoginPanel() {
   const router = useRouter();
   const { user, login, register, logout } = useAuth();
 
-  const [selectedAccountType, setSelectedAccountType] =
-    useState<AccountRole>("anggota");
   const [tab, setTab] = useState<AuthModeTab>("login");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -42,7 +39,6 @@ export function LoginPanel() {
         badge: fac.code,
         label: fac.fullName,
         triggerLabel: fac.fullName,
-        highlightDot: fac.hasCourseMaterials,
       })),
     [],
   );
@@ -65,20 +61,12 @@ export function LoginPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function selectAccountType(type: AccountRole) {
-    setSelectedAccountType(type);
-    setError(null);
-    if (type === "admin") {
-      setTab("login");
-    }
-  }
-
   async function handleLoginSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const res = await login(loginEmail, loginPassword, selectedAccountType);
+      const res = await login(loginEmail, loginPassword);
       if (!res.ok) {
         setError(res.error ?? "Gagal masuk.");
         return;
@@ -150,115 +138,53 @@ export function LoginPanel() {
     );
   }
 
-  const isAdminSelected = selectedAccountType === "admin";
-  const activeTab: AuthModeTab = isAdminSelected ? "login" : tab;
-
   return (
     <div className="max-w-xl mx-auto space-y-6">
       <div className="text-center space-y-3">
         <span className="font-mono text-xs uppercase tracking-widest text-subtle block">
-          PORTAL AKUN IKASATU ITB
+          PORTAL ANGGOTA IKASATU ITB
         </span>
         <h1 className="section-display text-ink">Masuk atau Daftar</h1>
       </div>
 
-      {/* Pemilih Tipe Akun (Admin vs Anggota Ikasatu ITB) */}
-      <div className="rounded-[24px] bg-white border border-hairline p-4 sm:p-5 shadow-subtle space-y-3">
-        <p className="font-mono text-[11px] uppercase tracking-wider text-subtle text-center">
-          Pilih Jenis Akun
-        </p>
+      {/* Card Form Portal Tunggal Anggota IKASATU ITB */}
+      <div className="rounded-[28px] bg-white border border-hairline p-6 sm:p-8 shadow-subtle space-y-6">
         <div
           role="tablist"
-          aria-label="Pilih jenis akun"
-          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+          aria-label="Pilih mode autentikasi anggota"
+          className="grid grid-cols-2 gap-1 rounded-full bg-canvas border border-hairline p-1"
         >
           <button
             type="button"
             role="tab"
-            aria-selected={isAdminSelected}
-            onClick={() => selectAccountType("admin")}
+            aria-selected={tab === "login"}
+            onClick={() => {
+              setTab("login");
+              setError(null);
+            }}
             className={cn(
-              "pressable flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium border transition-colors",
-              isAdminSelected
-                ? "bg-ink text-white border-ink"
-                : "bg-canvas text-ink border-hairline hover:border-ink"
+              "pressable rounded-full py-2 text-xs sm:text-sm font-medium transition-colors",
+              tab === "login" ? "bg-ink text-white" : "text-muted hover:text-ink"
             )}
           >
-            <ShieldIcon className="h-4 w-4 shrink-0" />
-            <span>Masuk sebagai Admin</span>
+            Masuk Akun
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={!isAdminSelected}
-            onClick={() => selectAccountType("anggota")}
+            aria-selected={tab === "register"}
+            onClick={() => {
+              setTab("register");
+              setError(null);
+            }}
             className={cn(
-              "pressable flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium border transition-colors",
-              !isAdminSelected
-                ? "bg-ink text-white border-ink"
-                : "bg-canvas text-ink border-hairline hover:border-ink"
+              "pressable rounded-full py-2 text-xs sm:text-sm font-medium transition-colors",
+              tab === "register" ? "bg-ink text-white" : "text-muted hover:text-ink"
             )}
           >
-            <KeyIcon
-              className={cn(
-                "h-4 w-4 shrink-0",
-                !isAdminSelected ? "text-diaSky" : "text-diaBlue"
-              )}
-            />
-            <span>Masuk sebagai Anggota Ikasatu ITB</span>
+            Daftar Anggota
           </button>
         </div>
-      </div>
-
-      {/* Card Form di Bawah Pilihan Jenis Akun */}
-      <div className="rounded-[28px] bg-white border border-hairline p-6 sm:p-8 shadow-subtle space-y-6">
-        {isAdminSelected ? (
-          <div className="border-b border-hairline pb-4">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-diaBlue">
-              LOGIN ADMIN
-            </p>
-            <p className="mt-1 text-xs sm:text-sm text-muted">
-              Khusus akun pengurus Admin yang sudah terdaftar.
-            </p>
-          </div>
-        ) : (
-          <div
-            role="tablist"
-            aria-label="Pilih mode autentikasi anggota"
-            className="grid grid-cols-2 gap-1 rounded-full bg-canvas border border-hairline p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "login"}
-              onClick={() => {
-                setTab("login");
-                setError(null);
-              }}
-              className={cn(
-                "pressable rounded-full py-2 text-xs sm:text-sm font-medium transition-colors",
-                activeTab === "login" ? "bg-ink text-white" : "text-muted hover:text-ink"
-              )}
-            >
-              Masuk Akun
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "register"}
-              onClick={() => {
-                setTab("register");
-                setError(null);
-              }}
-              className={cn(
-                "pressable rounded-full py-2 text-xs sm:text-sm font-medium transition-colors",
-                activeTab === "register" ? "bg-ink text-white" : "text-muted hover:text-ink"
-              )}
-            >
-              Daftar Anggota
-            </button>
-          </div>
-        )}
 
         {error && (
           <div
@@ -269,7 +195,7 @@ export function LoginPanel() {
           </div>
         )}
 
-        {activeTab === "login" ? (
+        {tab === "login" ? (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label
@@ -285,11 +211,7 @@ export function LoginPanel() {
                 autoComplete="email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder={
-                  isAdminSelected
-                    ? "admin@ikasatu.itb.ac.id"
-                    : "nama@mahasiswa.itb.ac.id"
-                }
+                placeholder="nama@email.com"
                 className="h-11 w-full rounded-xl bg-canvas border border-hairline px-3.5 text-sm text-ink placeholder:text-subtle focus:border-ink focus:outline-none"
               />
             </div>
@@ -318,11 +240,7 @@ export function LoginPanel() {
               disabled={busy}
               className="pressable w-full h-11 rounded-full bg-ink text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
             >
-              {busy
-                ? "Memproses..."
-                : isAdminSelected
-                ? "Masuk sebagai Admin"
-                : "Masuk sebagai Anggota"}
+              {busy ? "Memproses..." : "Masuk"}
             </button>
           </form>
         ) : (

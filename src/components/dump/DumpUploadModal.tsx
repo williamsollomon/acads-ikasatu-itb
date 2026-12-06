@@ -16,6 +16,7 @@ interface DumpUploadModalProps {
   configured: boolean;
   onClose: () => void;
   onDemoUpload?: (photo: DumpPhotoItem) => void;
+  onUploadSuccess?: () => void;
 }
 
 async function compressImageInBrowser(file: File): Promise<File> {
@@ -115,6 +116,7 @@ export function DumpUploadModal({
   configured,
   onClose,
   onDemoUpload,
+  onUploadSuccess,
 }: DumpUploadModalProps) {
   const { user } = useAuth();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -253,9 +255,10 @@ export function DumpUploadModal({
         return;
       }
 
+      onUploadSuccess?.();
       setSuccessMessage(
         payload.message ??
-          "Foto berhasil dikirim dan menunggu persetujuan admin.",
+          "Foto berhasil diunggah dan langsung tampil di kanvas Dump!",
       );
       resetForm();
     } catch {
@@ -300,14 +303,6 @@ export function DumpUploadModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-          {!configured && (
-            <div className="rounded-xl bg-white border border-[#E2DDD2] px-4 py-3 text-xs leading-relaxed text-[#5C574E]">
-              Server sedang berjalan dalam mode pratinjau lokal karena variabel{" "}
-              <code className="font-mono text-[#171614]">.env.local</code> Supabase belum
-              diisi. Formulir tetap bisa dicoba untuk melihat validasinya.
-            </div>
-          )}
-
           {successMessage && (
             <div className="rounded-xl bg-[#171614] text-[#F5F2EB] px-4 py-3.5 text-sm flex items-start gap-3">
               <CheckIcon className="h-4 w-4 shrink-0 mt-0.5" />
@@ -417,9 +412,8 @@ export function DumpUploadModal({
           </label>
 
           <p className="text-[11px] leading-relaxed text-[#7A756B]">
-            Tanggal unggah dicatat otomatis oleh server. Foto baru berstatus{" "}
-            <span className="font-medium text-[#171614]">menunggu</span> dan baru tampil
-            di kanvas publik setelah disetujui admin.
+            Tanggal unggah dicatat otomatis oleh server. Foto yang diunggah akan langsung tampil
+            di kanvas Dump.
           </p>
 
           <div className="flex items-center justify-end gap-2.5 pt-1">
@@ -437,7 +431,7 @@ export function DumpUploadModal({
               className="pressable inline-flex items-center gap-2 rounded-full bg-[#171614] px-5 py-2.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#2F2D29] disabled:opacity-50"
             >
               <UploadIcon className="h-3.5 w-3.5" />
-              {submitting ? "Memproses..." : "Kirim untuk Moderasi"}
+              {submitting ? "Memproses..." : "Unggah ke Dump"}
             </button>
           </div>
         </form>
