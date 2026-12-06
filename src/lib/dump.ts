@@ -8,6 +8,7 @@ export interface DumpPhotoItem {
   width: number;
   height: number;
   createdAt: string;
+  ownerUserId?: string | null;
   isSample?: boolean;
   tag?: string;
 }

@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  coursesByCode,
-  facultyCurricula,
-  resolveCourseDriveUrl,
-  type CourseItem,
-} from "@/data/courses";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CourseItem } from "@/data/courses";
 import { faculties, type FacultyCode } from "@/data/faculties";
-import { siteConfig } from "@/data/site";
+import { canManageFacultyAccess } from "@/lib/auth";
+import {
+  loadDemoCustomCourses,
+  mergeFacultyCatalog,
+  saveDemoCustomCourses,
+  type CustomCourseRecord,
+} from "@/lib/contentStore";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { ContactUsButton } from "@/components/layout/ContactModal";
 import { CourseFolderCard } from "@/components/academic/CourseFolderCard";
 import { CourseDetailModal } from "@/components/academic/CourseDetailModal";
-import { CloseIcon, SearchIcon } from "@/components/ui/Icons";
+import { CourseEditorModal } from "@/components/academic/CourseEditorModal";
+import { CloseIcon, PlusIcon, SearchIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export interface LibrarySectionProps {
@@ -23,6 +27,7 @@ export function LibrarySection({
   selectedFaculty,
   onSelectFaculty,
 }: LibrarySectionProps) {
+  const { configured, user } = useAuth();
   const [selectedSemesterId, setSelectedSemesterId] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
@@ -30,9 +35,49 @@ export function LibrarySection({
     x: 50,
     y: 50,
   });
+  const [customCourses, setCustomCourses] = useState<CustomCourseRecord[]>([]);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingCourseInit, setEditingCourseInit] = useState<{
+    id?: string;
+    semesterLabel: string;
+    code: string;
+    name: string;
+    sks: number;
+    description: string;
+    driveUrl: string | null;
+  } | null>(null);
+
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  const curriculum = facultyCurricula[selectedFaculty];
+  const loadCustomCourses = useCallback(async () => {
+    if (!configured) {
+      setCustomCourses(loadDemoCustomCourses());
+      return;
+    }
+    try {
+      const res = await fetch("/api/academic/courses", { cache: "no-store" });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        courses?: CustomCourseRecord[];
+      };
+      if (res.ok && data.configured && Array.isArray(data.courses)) {
+        setCustomCourses(data.courses);
+      }
+    } catch {
+      // Pertahankan state terakhir jika offline
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    void loadCustomCourses();
+  }, [loadCustomCourses]);
+
+  const catalog = useMemo(
+    () => mergeFacultyCatalog(selectedFaculty, customCourses),
+    [selectedFaculty, customCourses],
+  );
+  const curriculum = catalog.semesters.length > 0 ? catalog : null;
+  const canManageCurrentFaculty = canManageFacultyAccess(user, selectedFaculty);
 
   useEffect(() => {
     setSelectedSemesterId("all");
@@ -66,7 +111,7 @@ export function LibrarySection({
 
     const q = searchQuery.trim().toLowerCase();
     return codes
-      .map((code) => coursesByCode[code])
+      .map((code) => curriculum.coursesMap[code])
       .filter((item): item is CourseItem => Boolean(item))
       .filter((item) => {
         if (!q) return true;
@@ -76,6 +121,80 @@ export function LibrarySection({
         );
       });
   }, [curriculum, selectedSemesterId, searchQuery]);
+
+  async function handleSaveCourse(
+    payload: Omit<CustomCourseRecord, "id" | "updatedBy"> & { id?: string },
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!canManageFacultyAccess(user, payload.faculty)) {
+      return { ok: false, error: `Tidak punya akses ke ${payload.faculty}.` };
+    }
+
+    if (!configured) {
+      const current = loadDemoCustomCourses();
+      const existingIdx = current.findIndex(
+        (c) =>
+          (payload.id && c.id === payload.id) ||
+          (c.faculty === payload.faculty && c.code === payload.code),
+      );
+      let next: CustomCourseRecord[];
+      if (existingIdx >= 0) {
+        next = current.map((item, idx) =>
+          idx === existingIdx ? { ...item, ...payload, id: item.id } : item,
+        );
+      } else {
+        const created: CustomCourseRecord = {
+          id: `course-${Date.now().toString(36)}`,
+          ...payload,
+        };
+        next = [...current, created];
+      }
+      saveDemoCustomCourses(next);
+      setCustomCourses(next);
+      setActiveCourse(null);
+      return { ok: true };
+    }
+
+    const res = await fetch("/api/academic/courses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      return { ok: false, error: json.error ?? "Gagal menyimpan materi." };
+    }
+    await loadCustomCourses();
+    setActiveCourse(null);
+    return { ok: true };
+  }
+
+  async function handleDeleteCustomCourse(courseCode: string) {
+    const customId = catalog.customIdsByCode[courseCode];
+    if (!customId || !canManageCurrentFaculty) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Hapus materi tambahan ${courseCode}?`)
+    ) {
+      return;
+    }
+
+    if (!configured) {
+      const next = loadDemoCustomCourses().filter((c) => c.id !== customId);
+      saveDemoCustomCourses(next);
+      setCustomCourses(next);
+      setActiveCourse(null);
+      return;
+    }
+
+    const res = await fetch(
+      `/api/academic/courses?id=${encodeURIComponent(customId)}`,
+      { method: "DELETE" },
+    );
+    if (res.ok) {
+      await loadCustomCourses();
+      setActiveCourse(null);
+    }
+  }
 
   const totalSks = useMemo(
     () => visibleCourses.reduce((sum, c) => sum + c.sks, 0),
@@ -155,19 +274,33 @@ export function LibrarySection({
                     )}
                   >
                     <span>{fac.code}</span>
-                    {fac.hasCourseMaterials ? (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "h-1.5 w-1.5 rounded-full",
-                          isSelected ? "bg-diaSky" : "bg-diaBlue"
-                        )}
-                      />
-                    ) : null}
                   </button>
                 );
               })}
             </div>
+
+            {canManageCurrentFaculty ? (
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCourseInit(null);
+                    setEditorOpen(true);
+                  }}
+                  className="pressable inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
+                >
+                  <PlusIcon className="h-3.5 w-3.5" />
+                  Tambah Materi ({selectedFaculty})
+                </button>
+                <span className="font-mono text-[11px] text-diaBlue">
+                  Akses unggah aktif untuk {selectedFaculty}
+                </span>
+              </div>
+            ) : user ? (
+              <p className="text-[11px] text-subtle">
+                Unggah materi hanya terbuka untuk fakultas sesuai tag akses milikmu.
+              </p>
+            ) : null}
           </div>
 
           {/* Tingkat 2: Filter Semester / Jalur + Pencarian */}
@@ -257,6 +390,19 @@ export function LibrarySection({
                 adalah STEI-K. Punya catatan atau arsip {selectedFaculty}?
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                {canManageCurrentFaculty ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCourseInit(null);
+                      setEditorOpen(true);
+                    }}
+                    className="pressable inline-flex items-center gap-1.5 rounded-full bg-diaBlue px-5 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-[#0247C8]"
+                  >
+                    <PlusIcon className="h-3.5 w-3.5" />
+                    Tambah Materi {selectedFaculty}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => handleFacultyChange("STEI-K")}
@@ -264,12 +410,9 @@ export function LibrarySection({
                 >
                   Lihat Materi STEI-K
                 </button>
-                <a
-                  href={siteConfig.contactUs.href}
-                  className="pressable rounded-full bg-white border border-hairline px-5 py-2.5 text-xs sm:text-sm font-medium text-ink hover:border-neutral-300"
-                >
+                <ContactUsButton className="pressable rounded-full bg-white border border-hairline px-5 py-2.5 text-xs sm:text-sm font-medium text-ink hover:border-neutral-300">
                   Kontribusi Materi
-                </a>
+                </ContactUsButton>
               </div>
             </div>
           ) : visibleCourses.length === 0 ? (
@@ -324,10 +467,53 @@ export function LibrarySection({
         course={activeCourse}
         faculty={selectedFaculty}
         driveUrl={
-          activeCourse ? resolveCourseDriveUrl(activeCourse.code, selectedFaculty) : null
+          activeCourse ? catalog.driveLinksMap[activeCourse.code] ?? null : null
         }
         originPercent={modalOrigin}
+        canEdit={canManageCurrentFaculty}
+        canDelete={
+          Boolean(
+            activeCourse &&
+              canManageCurrentFaculty &&
+              catalog.customIdsByCode[activeCourse.code],
+          )
+        }
+        onEdit={() => {
+          if (!activeCourse) return;
+          const matchedCustom = customCourses.find(
+            (c) => c.faculty === selectedFaculty && c.code === activeCourse.code,
+          );
+          setEditingCourseInit({
+            id: matchedCustom?.id,
+            semesterLabel:
+              matchedCustom?.semesterLabel ??
+              activeCourse.semester[0] ??
+              "Semester 1 (TPB)",
+            code: activeCourse.code,
+            name: activeCourse.name,
+            sks: activeCourse.sks,
+            description: activeCourse.description,
+            driveUrl: catalog.driveLinksMap[activeCourse.code] ?? null,
+          });
+          setActiveCourse(null);
+          setEditorOpen(true);
+        }}
+        onDelete={() => {
+          if (!activeCourse) return;
+          void handleDeleteCustomCourse(activeCourse.code);
+        }}
         onClose={handleCloseModal}
+      />
+
+      <CourseEditorModal
+        open={editorOpen}
+        faculty={selectedFaculty}
+        initialCourse={editingCourseInit}
+        onClose={() => {
+          setEditorOpen(false);
+          setEditingCourseInit(null);
+        }}
+        onSave={handleSaveCourse}
       />
     </section>
   );

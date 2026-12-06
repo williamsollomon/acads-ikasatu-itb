@@ -1,3 +1,16 @@
+/**
+ * =============================================================================
+ * PANDUAN ADMIN — ATURAN PERAN, HAK AKSES, & TAG (src/lib/auth.ts)
+ * =============================================================================
+ * - Mengatur izin antara peran `admin` vs `anggota`:
+ *   - Admin: akses penuh seluruh halaman, moderasi /dump, edit langsung prestasi,
+ *     kelola anggota & tag, serta edit nomor CP Hubungi Kami.
+ *   - Anggota: unggah/edit foto /dump milik sendiri, tambah prestasi (edit/hapus
+ *     butuh persetujuan Admin), edit profil pribadi di /anggota, serta kelola
+ *     pustaka & info prodi sesuai Tag Fakultas/Prodi miliknya.
+ * =============================================================================
+ */
+
 import { TPB_MAJOR_OPTION, type FacultyCode } from "@/data/faculties";
 
 export type AccountRole = "admin" | "anggota";
@@ -152,7 +165,6 @@ export function syncOwnFacultyMajorAccessTags(
 export interface SelfProfilePatchResult {
   name?: string;
   major?: string;
-  academicStatus?: "Mahasiswa" | "Alumni";
   quote?: string;
   bio?: string;
   photoUrl?: string | null;
@@ -160,14 +172,38 @@ export interface SelfProfilePatchResult {
   bgImageUrl?: string | null;
   profileUrl?: string | null;
   profileLabel?: string | null;
+  instagram?: string | null;
+  lineId?: string | null;
   cosmeticTags?: string[];
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /**
+ * Membersihkan input username Instagram agar rapi tanpa awalan `@` atau URL penuh.
+ */
+export function normalizeInstagramHandle(raw: string): string | null {
+  const trimmed = raw
+    .trim()
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .replace(/\/.*$/, "")
+    .replace(/^@+/, "");
+  if (!trimmed) return null;
+  const clean = trimmed.replace(/[^a-zA-Z0-9._]/g, "").slice(0, 40);
+  return clean.length > 0 ? clean : null;
+}
+
+/**
+ * Membangun URL profil Instagram dari username.
+ */
+export function buildInstagramUrl(handle: string): string {
+  const normalized = normalizeInstagramHandle(handle);
+  return normalized ? `https://instagram.com/${normalized}` : "#";
+}
+
+/**
  * Membersihkan input edit profil oleh anggota biasa.
- * Secara ketat hanya meloloskan field profil pribadi, Tag Biasa dari katalog,
+ * Secara ketat hanya meloloskan field profil pribadi, kontak opsional, Tag Biasa dari katalog,
  * serta `major` bila berada dalam daftar prodi resmi fakultas milik anggota tersebut.
  */
 export function sanitizeSelfProfilePatch(
@@ -191,13 +227,6 @@ export function sanitizeSelfProfilePatch(
     if (allowedMajorsForOwnFaculty.includes(cleanMajor)) {
       patch.major = cleanMajor;
     }
-  }
-
-  if (
-    rawInput.academicStatus === "Mahasiswa" ||
-    rawInput.academicStatus === "Alumni"
-  ) {
-    patch.academicStatus = rawInput.academicStatus;
   }
 
   if (typeof rawInput.quote === "string") {
@@ -245,6 +274,19 @@ export function sanitizeSelfProfilePatch(
   } else if (typeof rawInput.profileLabel === "string") {
     const clean = rawInput.profileLabel.trim().slice(0, 40);
     patch.profileLabel = clean.length > 0 ? clean : null;
+  }
+
+  if (rawInput.instagram === null) {
+    patch.instagram = null;
+  } else if (typeof rawInput.instagram === "string") {
+    patch.instagram = normalizeInstagramHandle(rawInput.instagram);
+  }
+
+  if (rawInput.lineId === null) {
+    patch.lineId = null;
+  } else if (typeof rawInput.lineId === "string") {
+    const clean = rawInput.lineId.trim().replace(/\s+/g, "").slice(0, 40);
+    patch.lineId = clean.length > 0 ? clean : null;
   }
 
   if (Array.isArray(rawInput.cosmeticTags)) {

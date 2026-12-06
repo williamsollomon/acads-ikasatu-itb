@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getProgramOptionsForFaculty } from "@/data/faculties";
-import type { MemberAcademicStatus, MemberItem } from "@/data/members";
+import type { MemberItem } from "@/data/members";
 import {
   MEMBER_BG_COLOR_PRESETS,
   type AuthUser,
@@ -12,11 +12,6 @@ import { MemberTagBadges } from "@/components/anggota/MemberTagBadges";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
 import { CheckIcon, KeyIcon, TagIcon, UploadIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
-
-const STATUS_OPTIONS: CustomSelectOption<MemberAcademicStatus>[] = [
-  { value: "Mahasiswa", label: "Mahasiswa" },
-  { value: "Alumni", label: "Alumni" },
-];
 
 interface ProfileEditorFormProps {
   user: AuthUser;
@@ -30,9 +25,6 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
   const [major, setMajor] = useState(
     member?.major ?? getProgramOptionsForFaculty("STEI-K")[0] ?? "",
   );
-  const [academicStatus, setAcademicStatus] = useState<MemberAcademicStatus>(
-    member?.academicStatus ?? "Mahasiswa",
-  );
   const [quote, setQuote] = useState(member?.quote ?? "");
   const [bio, setBio] = useState(member?.bio ?? "");
   const [bgColor, setBgColor] = useState(member?.bgColor ?? "#524352");
@@ -42,6 +34,8 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
   );
   const [profileUrl, setProfileUrl] = useState(member?.profileUrl ?? "");
   const [profileLabel, setProfileLabel] = useState(member?.profileLabel ?? "");
+  const [instagram, setInstagram] = useState(member?.instagram ?? "");
+  const [lineId, setLineId] = useState(member?.lineId ?? "");
   const [cosmeticTags, setCosmeticTags] = useState<string[]>(
     member?.cosmeticTags ?? user.cosmeticTags,
   );
@@ -52,7 +46,6 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
     null,
   );
 
-  const statusOptions = useMemo(() => STATUS_OPTIONS, []);
   const facultyCode = member?.faculty ?? "STEI-K";
   const majorOptions = useMemo<CustomSelectOption<string>[]>(() => {
     const base = getProgramOptionsForFaculty(facultyCode);
@@ -64,7 +57,6 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
     if (!member) return;
     setName(member.name);
     setMajor(member.major);
-    setAcademicStatus(member.academicStatus);
     setQuote(member.quote);
     setBio(member.bio);
     setBgColor(member.bgColor ?? "#524352");
@@ -72,6 +64,8 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
     setBgImageUrl(member.bgImageUrl ?? null);
     setProfileUrl(member.profileUrl ?? "");
     setProfileLabel(member.profileLabel ?? "");
+    setInstagram(member.instagram ?? "");
+    setLineId(member.lineId ?? "");
     setCosmeticTags(member.cosmeticTags ?? []);
   }, [member]);
 
@@ -118,7 +112,6 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
       const res = await updateSelfProfile({
         name,
         major,
-        academicStatus,
         quote,
         bio,
         photoUrl,
@@ -126,6 +119,8 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
         bgImageUrl,
         profileUrl: profileUrl.trim() || null,
         profileLabel: profileLabel.trim() || null,
+        instagram: instagram.trim() || null,
+        lineId: lineId.trim() || null,
         cosmeticTags,
       });
       if (!res.ok) {
@@ -210,17 +205,13 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label id="self-status-label" htmlFor="self-status" className="block font-mono text-[11px] uppercase tracking-wider text-muted">
-            Status Akademik
-          </label>
-          <CustomSelect
-            id="self-status"
-            ariaLabelledBy="self-status-label"
-            value={academicStatus}
-            options={statusOptions}
-            onChange={setAcademicStatus}
-            size="md"
-          />
+          <span className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+            Angkatan
+          </span>
+          <div className="h-11 w-full rounded-xl bg-canvas/70 border border-hairline px-3.5 flex items-center justify-between text-sm text-muted">
+            <span className="font-mono font-medium text-ink tabular-nums">2026</span>
+            <span className="text-[11px] text-subtle">Khusus Angkatan 2026</span>
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -440,8 +431,36 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
         )}
       </div>
 
-      {/* Tautan Eksternal Opsional */}
+      {/* Kontak Sosial Media & Tautan Eksternal Opsional */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-hairline">
+        <div className="space-y-1.5">
+          <label htmlFor="self-instagram" className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+            Instagram (Opsional)
+          </label>
+          <input
+            id="self-instagram"
+            type="text"
+            maxLength={40}
+            value={instagram}
+            onChange={(e) => setInstagram(e.target.value)}
+            placeholder="username_ig (tanpa @)"
+            className="h-11 w-full rounded-xl bg-canvas border border-hairline px-3.5 text-sm text-ink focus:border-ink focus:outline-none"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="self-line-id" className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+            ID LINE (Opsional)
+          </label>
+          <input
+            id="self-line-id"
+            type="text"
+            maxLength={40}
+            value={lineId}
+            onChange={(e) => setLineId(e.target.value)}
+            placeholder="Mis. idline.kamu"
+            className="h-11 w-full rounded-xl bg-canvas border border-hairline px-3.5 text-sm text-ink focus:border-ink focus:outline-none"
+          />
+        </div>
         <div className="space-y-1.5">
           <label htmlFor="self-profile-url" className="block font-mono text-[11px] uppercase tracking-wider text-muted">
             Tautan Profil Eksternal (Opsional)
@@ -465,7 +484,7 @@ export function ProfileEditorForm({ user, member }: ProfileEditorFormProps) {
             maxLength={40}
             value={profileLabel}
             onChange={(e) => setProfileLabel(e.target.value)}
-            placeholder="Mis. LinkedIn / Instagram"
+            placeholder="Mis. Portofolio / LinkedIn"
             className="h-11 w-full rounded-xl bg-canvas border border-hairline px-3.5 text-sm text-ink focus:border-ink focus:outline-none"
           />
         </div>

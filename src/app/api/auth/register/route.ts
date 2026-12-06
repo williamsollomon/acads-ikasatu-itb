@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const major = typeof body.major === "string" ? body.major.trim().slice(0, 80) : "";
-    const yearNum = body.year !== undefined ? Number(body.year) : 2026;
+    const yearNum = 2026;
     const facultyRaw = typeof body.faculty === "string" ? body.faculty.trim() : "STEI-K";
     const faculty: FacultyCode = (FACULTY_CODES as readonly string[]).includes(
       facultyRaw,
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       ? (facultyRaw as FacultyCode)
       : "STEI-K";
 
-    if (!name || !email || password.length < 6 || !Number.isInteger(yearNum) || yearNum < 1950 || yearNum > 2100) {
+    if (!name || !email || password.length < 6) {
       return NextResponse.json(
         {
           error:

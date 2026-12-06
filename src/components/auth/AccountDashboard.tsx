@@ -117,6 +117,35 @@ export function AccountDashboard() {
               pengenalan prodi sesuai Tag Akses milikmu.
             </p>
           )}
+
+          <div className="mt-3 pt-3 border-t border-hairline flex flex-wrap gap-2">
+            <Link
+              href="/academic"
+              className="pressable rounded-full bg-white border border-hairline px-3 py-1 text-[11px] font-medium text-ink hover:border-ink"
+            >
+              Pustaka &amp; Info Fakultas
+            </Link>
+            <Link
+              href="/achievements"
+              className="pressable rounded-full bg-white border border-hairline px-3 py-1 text-[11px] font-medium text-ink hover:border-ink"
+            >
+              Achievements
+            </Link>
+            <Link
+              href="/dump"
+              className="pressable rounded-full bg-white border border-hairline px-3 py-1 text-[11px] font-medium text-ink hover:border-ink"
+            >
+              Dump Foto
+            </Link>
+            {adminMode && (
+              <Link
+                href="/dump/admin"
+                className="pressable rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
+              >
+                Moderasi Dump
+              </Link>
+            )}
+          </div>
         </div>
       </section>
 

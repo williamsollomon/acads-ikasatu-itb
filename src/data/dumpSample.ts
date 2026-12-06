@@ -242,7 +242,7 @@ export const DUMP_SAMPLE_PHOTOS: DumpPhotoItem[] = [
       height: 520,
       variant: "circle",
     }),
-    caption: "[Contoh] Kumpul santai akhir pekan sesama alumni Santo Thomas 1.",
+    caption: "[Contoh] Kumpul santai akhir pekan sesama anggota IKASATU ITB Angkatan 2026.",
     width: 520,
     height: 520,
     createdAt: "2026-10-04T13:10:00.000Z",

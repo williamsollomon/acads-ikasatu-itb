@@ -8,7 +8,7 @@ import {
   getProgramOptionsForFaculty,
   type FacultyCode,
 } from "@/data/faculties";
-import type { MemberAcademicStatus, MemberRoleType } from "@/data/members";
+import type { MemberRoleType } from "@/data/members";
 import {
   formatAccessTagLabel,
   type AccessTag,
@@ -28,11 +28,6 @@ const ACCOUNT_ROLE_OPTIONS: CustomSelectOption<AccountRole>[] = [
 const ROLE_TYPE_OPTIONS: CustomSelectOption<MemberRoleType>[] = [
   { value: "anggota", label: "Anggota Biasa", triggerLabel: "Peran: Anggota Biasa" },
   { value: "pj", label: "PJ Angkatan", triggerLabel: "Peran: PJ Angkatan" },
-];
-
-const ACADEMIC_STATUS_OPTIONS: CustomSelectOption<MemberAcademicStatus>[] = [
-  { value: "Mahasiswa", label: "Mahasiswa" },
-  { value: "Alumni", label: "Alumni" },
 ];
 
 const TONE_OPTIONS: { id: CosmeticTagTone; label: string }[] = [
@@ -64,9 +59,10 @@ export function AdminMemberManager() {
   const [name, setName] = useState("");
   const [faculty, setFaculty] = useState<FacultyCode>("STEI-K");
   const [major, setMajor] = useState("");
-  const [academicStatus, setAcademicStatus] = useState<MemberAcademicStatus>("Mahasiswa");
   const [roleType, setRoleType] = useState<MemberRoleType>("anggota");
   const [accountRole, setAccountRole] = useState<AccountRole>("anggota");
+  const [instagram, setInstagram] = useState("");
+  const [lineId, setLineId] = useState("");
   const [cosmeticTags, setCosmeticTags] = useState<string[]>([]);
   const [accessTags, setAccessTags] = useState<AccessTag[]>([]);
 
@@ -138,9 +134,10 @@ export function AdminMemberManager() {
     setName(selectedMember.name);
     setFaculty(selectedMember.faculty);
     setMajor(selectedMember.major);
-    setAcademicStatus(selectedMember.academicStatus);
     setRoleType(selectedMember.roleType);
     setAccountRole(selectedMember.accountRole ?? "anggota");
+    setInstagram(selectedMember.instagram ?? "");
+    setLineId(selectedMember.lineId ?? "");
     setCosmeticTags(selectedMember.cosmeticTags ?? []);
     setAccessTags(selectedMember.accessTags ?? []);
   }, [selectedMember]);
@@ -181,9 +178,10 @@ export function AdminMemberManager() {
         year: 2026,
         faculty,
         major,
-        academicStatus,
         roleType,
         accountRole,
+        instagram: instagram.trim() || null,
+        lineId: lineId.trim() || null,
         cosmeticTags,
         accessTags,
       });
@@ -231,7 +229,6 @@ export function AdminMemberManager() {
         major: newMajor,
         accountRole: newAccountRole,
         roleType: newRoleType,
-        academicStatus: "Mahasiswa",
         cosmeticTags: [],
         accessTags: [{ faculty: newFaculty, major: newMajor.trim() || null }],
       });
@@ -445,7 +442,7 @@ export function AdminMemberManager() {
                         active ? "text-white/70" : "text-muted"
                       )}
                     >
-                      {m.major} &middot; {m.academicStatus}
+                      {m.major} &middot; 2026
                     </p>
                   </button>
                 );
@@ -582,26 +579,42 @@ export function AdminMemberManager() {
               </div>
               <div className="space-y-1">
                 <label className="block font-mono text-[10px] uppercase tracking-wider text-muted">
-                  Peran Angkatan &amp; Status
+                  Peran Angkatan
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <CustomSelect
-                    ariaLabel="Edit peran angkatan"
-                    value={roleType}
-                    options={ROLE_TYPE_OPTIONS}
-                    onChange={setRoleType}
-                    size="sm"
-                    triggerClassName="h-10 rounded-xl"
-                  />
-                  <CustomSelect
-                    ariaLabel="Edit status akademik"
-                    value={academicStatus}
-                    options={ACADEMIC_STATUS_OPTIONS}
-                    onChange={setAcademicStatus}
-                    size="sm"
-                    triggerClassName="h-10 rounded-xl"
-                  />
-                </div>
+                <CustomSelect
+                  ariaLabel="Edit peran angkatan"
+                  value={roleType}
+                  options={ROLE_TYPE_OPTIONS}
+                  onChange={setRoleType}
+                  size="sm"
+                  triggerClassName="h-10 rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block font-mono text-[10px] uppercase tracking-wider text-muted">
+                  Instagram (Opsional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  placeholder="username tanpa @"
+                  className="h-10 w-full rounded-xl bg-canvas border border-hairline px-3 text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block font-mono text-[10px] uppercase tracking-wider text-muted">
+                  ID LINE (Opsional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={lineId}
+                  onChange={(e) => setLineId(e.target.value)}
+                  placeholder="ID LINE"
+                  className="h-10 w-full rounded-xl bg-canvas border border-hairline px-3 text-sm"
+                />
               </div>
             </div>
 
@@ -648,11 +661,11 @@ export function AdminMemberManager() {
                     key={`${tag.faculty}-${idx}`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-canvas border border-hairline px-2.5 py-1 text-xs font-medium text-ink"
                   >
-                    <span className="rounded-full bg-[#EBF2FF] border border-[#C4D8FE] px-2 py-0.5 font-mono text-[10px] font-medium text-[#1746A2]">
+                    <span className="rounded-full bg-[#F1F3F7] border border-[#DCE1EA] px-2 py-0.5 font-mono text-[10px] font-medium text-[#334155]">
                       {tag.faculty}
                     </span>
                     {tag.major ? (
-                      <span className="rounded-full bg-[#E9F5F0] border border-[#BFE0D4] px-2 py-0.5 text-[10px] font-medium text-[#145345]">
+                      <span className="rounded-full bg-[#F2F4F2] border border-[#DCE2DE] px-2 py-0.5 text-[10px] font-medium text-[#3B4B44]">
                         {tag.major}
                       </span>
                     ) : null}

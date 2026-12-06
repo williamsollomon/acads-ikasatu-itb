@@ -1,3 +1,15 @@
+/**
+ * =============================================================================
+ * PANDUAN ADMIN — KONFIGURASI UTAMA WEBSITE (src/data/site.ts)
+ * =============================================================================
+ * - Ubah `name`, `tagline`, atau `description` bila identitas website berubah.
+ * - Ubah `media` jika mengganti foto hero/footer di folder `public/images/`.
+ * - Ganti tautan placeholder email & media sosial pada `contacts` sebelum
+ *   rilis publik resmi. Nomor CP "Hubungi Kami" diatur di `src/lib/siteContacts.ts`
+ *   atau langsung melalui tombol "Edit Nomor CP (Admin)" di website.
+ * =============================================================================
+ */
+
 export interface NavItem {
   label: string;
   href: string;
@@ -18,7 +30,7 @@ export interface PlaceholderLink {
 export const siteConfig = {
   name: "Acads Ikasatu ITB",
   shortName: "ACADS",
-  tagline: "Ikasatu ITB Solid",
+  tagline: "IKASATU ITB, Solid",
   organization: "Ikatan Alumni Santo Thomas 1 (Ikasatu) ITB",
   description:
     "Arsip materi kuliah, informasi fakultas dan program studi, kalkulator IPK, serta ruang dokumentasi anggota Ikasatu di Institut Teknologi Bandung.",
@@ -33,7 +45,6 @@ export const siteConfig = {
     { label: "Achievements", href: "/achievements" },
     { label: "Anggota", href: "/anggota" },
     { label: "Dump", href: "/dump" },
-    { label: "Changelog", href: "/changelog" },
   ] satisfies NavItem[],
   media: {
     itbLogo: "/images/logo-itb.png",

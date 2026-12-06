@@ -32,7 +32,7 @@ export interface DemoState {
   activeUserId: string | null;
 }
 
-const DEMO_STORAGE_KEY = "acads_ikasatu_demo_auth_v2";
+const DEMO_STORAGE_KEY = "acads_ikasatu_demo_auth_v3";
 
 export const DEMO_DEFAULT_ACCOUNTS: readonly DemoAccountRecord[] = [
   {
@@ -40,14 +40,14 @@ export const DEMO_DEFAULT_ACCOUNTS: readonly DemoAccountRecord[] = [
     email: "admin@ikasatu.demo",
     password: "admin123",
     role: "admin",
-    memberId: "contoh-pj-2024",
+    memberId: "contoh-pj-2026-2",
   },
   {
     id: "demo-anggota-1",
     email: "anggota@ikasatu.demo",
     password: "anggota123",
     role: "anggota",
-    memberId: "contoh-pj-2025",
+    memberId: "contoh-pj-2026-1",
   },
 ] as const;
 
@@ -197,7 +197,7 @@ export function registerDemoMember(
     };
   }
 
-  const resolvedYear = input.year || 2026;
+  const resolvedYear = 2026;
   const suffix = Math.random().toString(36).slice(2, 7);
   const memberId = `member-${resolvedYear}-${suffix}`;
   const userId = `demo-user-${suffix}`;
@@ -205,7 +205,6 @@ export function registerDemoMember(
   const newMember: MemberItem = {
     id: memberId,
     year: resolvedYear,
-    academicStatus: "Mahasiswa",
     roleType: "anggota",
     accountRole: "anggota",
     email: cleanEmail,
@@ -218,6 +217,8 @@ export function registerDemoMember(
     bgColor: "#524352",
     bgImageUrl: "/images/hero-ikasatu.webp",
     profileUrl: null,
+    instagram: null,
+    lineId: null,
     cosmeticTags: [],
     accessTags: buildInitialAccessTagsForMember(input.faculty, input.major),
   };

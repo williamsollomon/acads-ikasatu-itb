@@ -1,6 +1,13 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  deleteGoogleDriveFile,
+  extractGoogleDriveFileId,
+  GDRIVE_STORAGE_FOLDERS,
+  isGoogleDriveStoragePath,
+  moveGoogleDriveFile,
+} from "@/lib/googleDriveStorage";
+import {
   DUMP_ADMIN_COOKIE,
   DUMP_APPROVED_BUCKET,
   DUMP_PENDING_BUCKET,
@@ -54,48 +61,73 @@ export async function POST(request: Request) {
       );
     }
 
+    const fullDriveId = extractGoogleDriveFileId(row.storage_path);
+    const thumbDriveId = extractGoogleDriveFileId(row.thumb_path);
+    const isDriveBacked = isGoogleDriveStoragePath(row.storage_path) && fullDriveId;
+
     if (action === "approve") {
       if (row.status === "disetujui") {
         return NextResponse.json({ ok: true, status: "disetujui" });
       }
 
-      const [fullDownload, thumbDownload] = await Promise.all([
-        supabase.storage.from(DUMP_PENDING_BUCKET).download(row.storage_path),
-        supabase.storage.from(DUMP_PENDING_BUCKET).download(row.thumb_path),
-      ]);
+      if (isDriveBacked && fullDriveId) {
+        await Promise.all([
+          moveGoogleDriveFile(
+            fullDriveId,
+            GDRIVE_STORAGE_FOLDERS.dumpPending,
+            GDRIVE_STORAGE_FOLDERS.dumpApproved,
+          ),
+          thumbDriveId
+            ? moveGoogleDriveFile(
+                thumbDriveId,
+                GDRIVE_STORAGE_FOLDERS.dumpPending,
+                GDRIVE_STORAGE_FOLDERS.dumpApproved,
+              )
+            : Promise.resolve(),
+        ]);
+      } else {
+        const [fullDownload, thumbDownload] = await Promise.all([
+          supabase.storage.from(DUMP_PENDING_BUCKET).download(row.storage_path),
+          supabase.storage.from(DUMP_PENDING_BUCKET).download(row.thumb_path),
+        ]);
 
-      if (fullDownload.error || !fullDownload.data || thumbDownload.error || !thumbDownload.data) {
-        return NextResponse.json(
-          { error: "Gagal mengambil berkas foto dari bucket antrean privat." },
-          { status: 500 },
-        );
-      }
+        if (fullDownload.error || !fullDownload.data || thumbDownload.error || !thumbDownload.data) {
+          return NextResponse.json(
+            { error: "Gagal mengambil berkas foto dari bucket antrean privat." },
+            { status: 500 },
+          );
+        }
 
-      const [fullBuffer, thumbBuffer] = await Promise.all([
-        fullDownload.data.arrayBuffer(),
-        thumbDownload.data.arrayBuffer(),
-      ]);
+        const [fullBuffer, thumbBuffer] = await Promise.all([
+          fullDownload.data.arrayBuffer(),
+          thumbDownload.data.arrayBuffer(),
+        ]);
 
-      const [fullUp, thumbUp] = await Promise.all([
-        supabase.storage
-          .from(DUMP_APPROVED_BUCKET)
-          .upload(row.storage_path, Buffer.from(fullBuffer), {
-            contentType: "image/webp",
-            upsert: true,
-          }),
-        supabase.storage
-          .from(DUMP_APPROVED_BUCKET)
-          .upload(row.thumb_path, Buffer.from(thumbBuffer), {
-            contentType: "image/webp",
-            upsert: true,
-          }),
-      ]);
+        const [fullUp, thumbUp] = await Promise.all([
+          supabase.storage
+            .from(DUMP_APPROVED_BUCKET)
+            .upload(row.storage_path, Buffer.from(fullBuffer), {
+              contentType: "image/webp",
+              upsert: true,
+            }),
+          supabase.storage
+            .from(DUMP_APPROVED_BUCKET)
+            .upload(row.thumb_path, Buffer.from(thumbBuffer), {
+              contentType: "image/webp",
+              upsert: true,
+            }),
+        ]);
 
-      if (fullUp.error || thumbUp.error) {
-        return NextResponse.json(
-          { error: "Gagal memindahkan foto ke bucket publik." },
-          { status: 500 },
-        );
+        if (fullUp.error || thumbUp.error) {
+          return NextResponse.json(
+            { error: "Gagal memindahkan foto ke bucket publik." },
+            { status: 500 },
+          );
+        }
+
+        await supabase.storage
+          .from(DUMP_PENDING_BUCKET)
+          .remove([row.storage_path, row.thumb_path]);
       }
 
       const { error: updateError } = await supabase
@@ -113,17 +145,20 @@ export async function POST(request: Request) {
         );
       }
 
-      await supabase.storage
-        .from(DUMP_PENDING_BUCKET)
-        .remove([row.storage_path, row.thumb_path]);
-
       return NextResponse.json({ ok: true, status: "disetujui" });
     }
 
     if (action === "reject") {
-      await supabase.storage
-        .from(DUMP_PENDING_BUCKET)
-        .remove([row.storage_path, row.thumb_path]);
+      if (isDriveBacked && fullDriveId) {
+        await Promise.all([
+          deleteGoogleDriveFile(fullDriveId),
+          thumbDriveId ? deleteGoogleDriveFile(thumbDriveId) : Promise.resolve(),
+        ]);
+      } else {
+        await supabase.storage
+          .from(DUMP_PENDING_BUCKET)
+          .remove([row.storage_path, row.thumb_path]);
+      }
 
       const { error: updateError } = await supabase
         .from("dump_photos")
@@ -141,11 +176,18 @@ export async function POST(request: Request) {
     }
 
     // action === "delete"
-    const targetBucket =
-      row.status === "disetujui" ? DUMP_APPROVED_BUCKET : DUMP_PENDING_BUCKET;
-    await supabase.storage
-      .from(targetBucket)
-      .remove([row.storage_path, row.thumb_path]);
+    if (isDriveBacked && fullDriveId) {
+      await Promise.all([
+        deleteGoogleDriveFile(fullDriveId),
+        thumbDriveId ? deleteGoogleDriveFile(thumbDriveId) : Promise.resolve(),
+      ]);
+    } else {
+      const targetBucket =
+        row.status === "disetujui" ? DUMP_APPROVED_BUCKET : DUMP_PENDING_BUCKET;
+      await supabase.storage
+        .from(targetBucket)
+        .remove([row.storage_path, row.thumb_path]);
+    }
 
     const { error: deleteError } = await supabase
       .from("dump_photos")

@@ -5,7 +5,7 @@ import { AnggotaBoard } from "@/components/anggota/AnggotaBoard";
 export const metadata: Metadata = {
   title: "Anggota",
   description:
-    "Direktori anggota Ikatan Alumni Santo Thomas 1 di Institut Teknologi Bandung per angkatan dan fakultas.",
+    "Direktori Penanggungjawab (Pj) dan Anggota Ikatan Alumni Santo Thomas 1 ITB Angkatan 2026.",
 };
 
 export default function AnggotaPage() {

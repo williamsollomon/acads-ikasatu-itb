@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DUMP_SAMPLE_PHOTOS } from "@/data/dumpSample";
+import Link from "next/link";
+import { isAdmin } from "@/lib/auth";
+import { loadDemoDumpPhotos, saveDemoDumpPhotos } from "@/lib/contentStore";
 import {
   computeRowLayout,
   computeScatteredLayout,
@@ -12,8 +13,6 @@ import {
 } from "@/lib/dump";
 import {
   CanvasScatteredIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   FilmstripRowIcon,
   ListViewIcon,
   ShieldIcon,
@@ -26,7 +25,12 @@ import {
 } from "@/components/dump/DumpControlDock";
 import { DumpLightbox } from "@/components/dump/DumpLightbox";
 import { DumpListView } from "@/components/dump/DumpListView";
+import { DumpStageStatus } from "@/components/dump/DumpStageStatus";
 import { DumpUploadModal } from "@/components/dump/DumpUploadModal";
+import {
+  runMicroBurstEffect,
+  useScrambleTitle,
+} from "@/components/dump/dumpEffects";
 
 interface CameraState {
   x: number;
@@ -34,73 +38,17 @@ interface CameraState {
   zoom: number;
 }
 
-interface DustParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  alpha: number;
-  life: number;
-  maxLife: number;
-}
-
 const MIN_ZOOM = 0.45;
 const MAX_ZOOM = 2.15;
-const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function useScrambleTitle(targetLine1: string, targetLine2: string) {
-  const [lines, setLines] = useState<[string, string]>([targetLine1, targetLine2]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setLines([targetLine1, targetLine2]);
-      return;
-    }
-
-    let frame = 0;
-    const totalFrames = 18;
-    let rafId = 0;
-
-    const tick = () => {
-      frame += 1;
-      const progress = frame / totalFrames;
-      const scrambleWord = (word: string, offset: number) =>
-        word
-          .split("")
-          .map((char, idx) => {
-            if (char === " ") return " ";
-            const revealAt = (idx + offset) / (word.length + 4);
-            if (progress >= revealAt) return char;
-            const pick = (frame * 7 + idx * 13) % SCRAMBLE_CHARS.length;
-            return SCRAMBLE_CHARS[pick];
-          })
-          .join("");
-
-      if (frame >= totalFrames) {
-        setLines([targetLine1, targetLine2]);
-        return;
-      }
-
-      setLines([scrambleWord(targetLine1, 0), scrambleWord(targetLine2, 2)]);
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [targetLine1, targetLine2]);
-
-  return lines;
-}
-
 export function DumpCanvas() {
   const { user } = useAuth();
   const canUpload = Boolean(user);
+  const adminMode = isAdmin(user);
 
   const [photos, setPhotos] = useState<DumpPhotoItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,7 +115,7 @@ export function DumpCanvas() {
       setConfigured(isConf);
 
       if (!isConf) {
-        setPhotos(DUMP_SAMPLE_PHOTOS);
+        setPhotos(loadDemoDumpPhotos());
         setUsingSamples(true);
       } else {
         setPhotos(payload.photos ?? []);
@@ -205,66 +153,75 @@ export function DumpCanvas() {
 
   // Subtle monochrome micro-dot burst effect when switching Scattered <-> Row (mirrors reference video)
   const triggerMicroBurst = useCallback(() => {
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const canvas = particleCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (width === 0 || height === 0) return;
-
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const cx = width / 2;
-    const cy = height / 2;
-    const particles: DustParticle[] = Array.from({ length: 42 }, (_, idx) => {
-      const angle = (idx / 42) * Math.PI * 2 + (idx % 5) * 0.13;
-      const speed = 1.4 + (idx % 7) * 0.55;
-      return {
-        x: cx + Math.cos(angle) * (24 + (idx % 4) * 18),
-        y: cy + Math.sin(angle) * (16 + (idx % 3) * 14),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: idx % 3 === 0 ? 2.4 : 1.6,
-        alpha: 0.42,
-        life: 0,
-        maxLife: 28 + (idx % 12),
-      };
-    });
-
-    const animate = () => {
-      ctx.clearRect(0, 0, width, height);
-      let alive = 0;
-      for (const p of particles) {
-        p.life += 1;
-        if (p.life >= p.maxLife) continue;
-        alive += 1;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.94;
-        p.vy *= 0.94;
-        const opacity = p.alpha * (1 - p.life / p.maxLife);
-        ctx.fillStyle = `rgba(23, 22, 20, ${opacity.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (alive > 0) {
-        window.requestAnimationFrame(animate);
-      } else {
-        ctx.clearRect(0, 0, width, height);
-      }
-    };
-
-    window.requestAnimationFrame(animate);
+    runMicroBurstEffect(particleCanvasRef.current);
   }, []);
+
+  const handleDemoUpload = useCallback((newPhoto: DumpPhotoItem) => {
+    setPhotos((prev) => {
+      const next = [newPhoto, ...prev];
+      saveDemoDumpPhotos(next);
+      return next;
+    });
+  }, []);
+
+  const handleUpdatePhotoCaption = useCallback(
+    async (
+      photoId: string,
+      caption: string | null,
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (!configured) {
+        setPhotos((prev) => {
+          const next = prev.map((p) => (p.id === photoId ? { ...p, caption } : p));
+          saveDemoDumpPhotos(next);
+          return next;
+        });
+        return { ok: true };
+      }
+
+      const res = await fetch(`/api/dump/photos/${encodeURIComponent(photoId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ caption }),
+      });
+      const json = (await res.json()) as { error?: string; caption?: string | null };
+      if (!res.ok) {
+        return { ok: false, error: json.error ?? "Gagal memperbarui foto." };
+      }
+      setPhotos((prev) =>
+        prev.map((p) =>
+          p.id === photoId ? { ...p, caption: json.caption ?? null } : p,
+        ),
+      );
+      return { ok: true };
+    },
+    [configured],
+  );
+
+  const handleDeletePhoto = useCallback(
+    async (photoId: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!configured) {
+        setPhotos((prev) => {
+          const next = prev.filter((p) => p.id !== photoId);
+          saveDemoDumpPhotos(next);
+          return next;
+        });
+        setLightboxId(null);
+        return { ok: true };
+      }
+
+      const res = await fetch(`/api/dump/photos/${encodeURIComponent(photoId)}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        return { ok: false, error: json.error ?? "Gagal menghapus foto." };
+      }
+      setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+      setLightboxId(null);
+      return { ok: true };
+    },
+    [configured],
+  );
 
   const scatteredLayouts = useMemo(() => computeScatteredLayout(photos), [photos]);
   const rowLayouts = useMemo(() => computeRowLayout(photos), [photos]);
@@ -336,17 +293,6 @@ export function DumpCanvas() {
         zoom: nextZoom,
       };
     });
-  }, []);
-
-  const nudgeHorizontal = useCallback((direction: -1 | 1) => {
-    if (inertiaRafRef.current) {
-      window.cancelAnimationFrame(inertiaRafRef.current);
-      inertiaRafRef.current = 0;
-    }
-    setCamera((prev) => ({
-      ...prev,
-      x: prev.x - direction * 340,
-    }));
   }, []);
 
   // Wheel zoom inside canvas (non-passive listener so scrolling over canvas zooms smoothly)
@@ -543,8 +489,7 @@ export function DumpCanvas() {
               <span className="block">{titleLine2}</span>
             </h1>
             <p className="mt-5 text-sm sm:text-[15px] leading-[1.6] text-[#5B564D] max-w-md">
-              Ruang dokumentasi bersama anggota Ikasatu di ITB. Geser bebas di kanvas
-              tak terbatas atau rapikan menjadi satu baris editorial.
+              Ruang dokumentasi bersama anggota IKASATU di ITB
             </p>
           </div>
 
@@ -560,13 +505,15 @@ export function DumpCanvas() {
                   Dump foto
                 </button>
               ) : null}
-              <Link
-                href="/dump/admin"
-                className="pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DFD9CC] px-4 py-2.5 text-xs font-medium text-[#4F4B44] hover:border-[#171614] hover:text-[#171614]"
-              >
-                <ShieldIcon className="h-3.5 w-3.5" />
-                Admin
-              </Link>
+              {adminMode ? (
+                <Link
+                  href="/dump/admin"
+                  className="pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DFD9CC] px-4 py-2.5 text-xs font-medium text-[#4F4B44] hover:border-[#171614] hover:text-[#171614]"
+                >
+                  <ShieldIcon className="h-3.5 w-3.5" />
+                  Admin
+                </Link>
+              ) : null}
             </div>
             <p className="font-mono text-[11px] tracking-[0.06em] text-[#8B857B]">
               acads.ikasatu.itb / dump
@@ -596,81 +543,14 @@ export function DumpCanvas() {
           </div>
         )}
 
-        {/* Loading State */}
-        {loading && (
-          <div
-            aria-busy="true"
-            className="rounded-2xl sm:rounded-[26px] bg-[#171614] p-2 sm:p-3 shadow-window"
-          >
-            <div className="h-[64vh] min-h-[460px] rounded-[14px] sm:rounded-[18px] bg-white flex flex-col items-center justify-center gap-4 p-8">
-              <div className="grid grid-cols-3 gap-4 w-full max-w-md opacity-60">
-                <div className="h-28 rounded-md bg-[#EFECE4] animate-pulse" />
-                <div className="h-36 rounded-md bg-[#E7E3D9] animate-pulse mt-4" />
-                <div className="h-24 rounded-md bg-[#EFECE4] animate-pulse" />
-              </div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#7A756B]">
-                Memuat kanvas foto...
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Error State */}
-        {!loading && fetchError && (
-          <div className="rounded-2xl sm:rounded-[26px] bg-[#171614] p-2 sm:p-3 shadow-window">
-            <div className="min-h-[420px] rounded-[14px] sm:rounded-[18px] bg-white flex flex-col items-center justify-center text-center p-8">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#C96442]">
-                GAGAL MEMUAT
-              </p>
-              <h2 className="mt-2 font-dump-display text-4xl text-[#171614]">
-                Kanvas Tidak Dapat Dibuka
-              </h2>
-              <p className="mt-2 text-sm text-[#5B564D] max-w-md">{fetchError}</p>
-              <button
-                type="button"
-                onClick={() => void loadPhotos()}
-                className="pressable mt-6 rounded-full bg-[#171614] px-5 py-2.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#2F2D29]"
-              >
-                Coba muat ulang
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Empty State (ketika Supabase terhubung tapi belum ada foto disetujui) */}
-        {!loading && !fetchError && photos.length === 0 && (
-          <div className="rounded-2xl sm:rounded-[26px] bg-[#171614] p-2 sm:p-3 shadow-window">
-            <div className="min-h-[460px] rounded-[14px] sm:rounded-[18px] bg-white flex flex-col items-center justify-center text-center p-8">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A756B]">
-                KANVAS MASIH KOSONG
-              </p>
-              <h2 className="mt-2 font-dump-display text-4xl sm:text-5xl text-[#171614]">
-                Belum Ada Foto Disetujui
-              </h2>
-              <p className="mt-3 text-sm text-[#5B564D] max-w-md">
-                Kirim foto kegiatan atau kebersamaan anggota Ikasatu ITB. Setelah disetujui
-                admin, foto akan langsung muncul di kanvas ini.
-              </p>
-              {canUpload ? (
-                <button
-                  type="button"
-                  onClick={() => setUploadOpen(true)}
-                  className="pressable mt-6 inline-flex items-center gap-2 rounded-full bg-[#171614] px-5 py-2.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#2F2D29]"
-                >
-                  <UploadIcon className="h-3.5 w-3.5" />
-                  Jadilah yang pertama Dump foto
-                </button>
-              ) : (
-                <Link
-                  href="/login"
-                  className="pressable mt-6 inline-flex items-center gap-2 rounded-full bg-[#171614] px-5 py-2.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#2F2D29]"
-                >
-                  Masuk untuk unggah foto
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
+        <DumpStageStatus
+          loading={loading}
+          fetchError={fetchError}
+          isEmpty={!loading && !fetchError && photos.length === 0}
+          canUpload={canUpload}
+          onRetry={() => void loadPhotos()}
+          onOpenUpload={() => setUploadOpen(true)}
+        />
 
         {/* Main View: Infinite Canvas / Row Filmstrip OR Accessible List View */}
         {!loading && !fetchError && photos.length > 0 && (
@@ -746,27 +626,6 @@ export function DumpCanvas() {
                       Seret geser • Scroll zoom • Klik foto perbesar
                     </span>
                   </div>
-
-                  {/* Left & Right Circular Edge Navigation Arrows (matching reference video) */}
-                  <button
-                    type="button"
-                    data-canvas-ui="true"
-                    onClick={() => nudgeHorizontal(-1)}
-                    aria-label="Geser kanvas ke kiri"
-                    className="pressable absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#E2DDD2] text-[#171614] shadow-nav hover:bg-[#171614] hover:text-white hover:border-[#171614]"
-                  >
-                    <ChevronLeftIcon className="h-4 w-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    data-canvas-ui="true"
-                    onClick={() => nudgeHorizontal(1)}
-                    aria-label="Geser kanvas ke kanan"
-                    className="pressable absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#E2DDD2] text-[#171614] shadow-nav hover:bg-[#171614] hover:text-white hover:border-[#171614]"
-                  >
-                    <ChevronRightIcon className="h-4 w-4" />
-                  </button>
 
                   {/* World Camera Layer */}
                   <div
@@ -866,6 +725,7 @@ export function DumpCanvas() {
         open={uploadOpen && canUpload}
         configured={configured}
         onClose={() => setUploadOpen(false)}
+        onDemoUpload={handleDemoUpload}
       />
 
       <DumpLightbox
@@ -874,6 +734,8 @@ export function DumpCanvas() {
         configured={configured}
         onClose={() => setLightboxId(null)}
         onSelectId={(id) => setLightboxId(id)}
+        onUpdateCaption={handleUpdatePhotoCaption}
+        onDeletePhoto={handleDeletePhoto}
       />
     </div>
   );

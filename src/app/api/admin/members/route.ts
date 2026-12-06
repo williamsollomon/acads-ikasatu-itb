@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const year = body.year !== undefined ? Number(body.year) : 2026;
+    const year = 2026;
     const facultyRaw = String(body.faculty ?? "STEI-K");
     const faculty = (FACULTY_CODES as readonly string[]).includes(facultyRaw)
       ? facultyRaw
@@ -117,13 +117,15 @@ export async function POST(request: Request) {
         member_id: memberId,
         name,
         year,
-        academic_status: body.academicStatus === "Alumni" ? "Alumni" : "Mahasiswa",
+        academic_status: "Mahasiswa",
         role_type: body.roleType === "pj" ? "pj" : "anggota",
         faculty,
         major: typeof body.major === "string" ? body.major.trim() : "",
         quote: typeof body.quote === "string" ? body.quote.trim() : "",
         bio: typeof body.bio === "string" ? body.bio.trim() : "",
         bg_color: typeof body.bgColor === "string" ? body.bgColor : "#524352",
+        instagram: typeof body.instagram === "string" ? body.instagram.trim() || null : null,
+        line_id: typeof body.lineId === "string" ? body.lineId.trim() || null : null,
         cosmetic_tags: cosmeticTags,
         access_tags: accessTags,
       })
@@ -178,10 +180,6 @@ export async function PATCH(request: Request) {
     };
 
     if (typeof body.name === "string" && body.name.trim()) dbPatch.name = body.name.trim();
-    if (typeof body.year === "number" && Number.isInteger(body.year)) dbPatch.year = body.year;
-    if (body.academicStatus === "Mahasiswa" || body.academicStatus === "Alumni") {
-      dbPatch.academic_status = body.academicStatus;
-    }
     if (body.roleType === "pj" || body.roleType === "anggota") {
       dbPatch.role_type = body.roleType;
     }
@@ -195,6 +193,14 @@ export async function PATCH(request: Request) {
     if (typeof body.quote === "string") dbPatch.quote = body.quote.trim();
     if (typeof body.bio === "string") dbPatch.bio = body.bio.trim();
     if (typeof body.bgColor === "string") dbPatch.bg_color = body.bgColor.trim();
+    if (body.instagram === null || typeof body.instagram === "string") {
+      dbPatch.instagram =
+        typeof body.instagram === "string" ? body.instagram.trim() || null : null;
+    }
+    if (body.lineId === null || typeof body.lineId === "string") {
+      dbPatch.line_id =
+        typeof body.lineId === "string" ? body.lineId.trim() || null : null;
+    }
     if (Array.isArray(body.cosmeticTags)) {
       dbPatch.cosmetic_tags = body.cosmeticTags.filter((x): x is string => typeof x === "string");
     }

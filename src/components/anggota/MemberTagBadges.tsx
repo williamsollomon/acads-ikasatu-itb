@@ -9,12 +9,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const COSMETIC_TONE_CLASSES: Record<CosmeticTagTone, string> = {
-  rose: "bg-[#FCECEF] text-[#7D293B] border-[#F0CCD4]",
-  amber: "bg-[#FBF3DC] text-[#785116] border-[#EAD6A4]",
-  blue: "bg-[#EAF2FE] text-[#154A9E] border-[#C6DAFC]",
-  slate: "bg-[#ECEEF2] text-[#353D4B] border-[#D3D8E0]",
-  emerald: "bg-[#EAF6EF] text-[#1F5E3B] border-[#C5E3D1]",
-  stone: "bg-[#F2EFE8] text-[#4C473F] border-[#DFD9CC]",
+  rose: "bg-[#F6F0F1] text-[#6E4A52] border-[#E6D9DC]",
+  amber: "bg-[#F7F3EA] text-[#6E5A38] border-[#E6DEC9]",
+  blue: "bg-[#EFF2F7] text-[#3B4E6B] border-[#D8E0EC]",
+  slate: "bg-[#F1F2F4] text-[#454A54] border-[#DCDEE3]",
+  emerald: "bg-[#EFF4F1] text-[#3B5447] border-[#D7E2DC]",
+  stone: "bg-[#F4F2EE] text-[#544F47] border-[#E2DDD4]",
 };
 
 interface MemberTagBadgesProps {
@@ -71,8 +71,8 @@ export function MemberTagBadges({
           className={cn(
             "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wider",
             isSelectedCard
-              ? "bg-diaBlue text-white border-diaBlue"
-              : "bg-[#EBF2FF] text-[#1746A2] border-[#C4D8FE]"
+              ? "bg-white/15 text-white border-white/25"
+              : "bg-[#F1F3F7] text-[#334155] border-[#DCE1EA]"
           )}
         >
           {faculty}
@@ -88,8 +88,8 @@ export function MemberTagBadges({
             "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-medium",
             variant === "spotlight" ? "font-anggota-body" : "",
             isSelectedCard
-              ? "bg-white/20 text-white border-white/30"
-              : "bg-[#E9F5F0] text-[#145345] border-[#BFE0D4]"
+              ? "bg-white/10 text-white/90 border-white/20"
+              : "bg-[#F2F4F2] text-[#3B4B44] border-[#DCE2DE]"
           )}
         >
           {major}

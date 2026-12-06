@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { siteConfig } from "@/data/site";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ContactUsButton } from "@/components/layout/ContactModal";
 import { UserIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
@@ -141,12 +142,9 @@ export function Navbar() {
         </div>
 
         {/* Solid Black Pill CTA (Desktop) */}
-        <a
-          href={siteConfig.contactUs.href}
-          className="hidden sm:inline-flex pressable bg-ink text-white text-xs sm:text-sm font-medium px-4 sm:px-5 py-2.5 rounded-full hover:bg-neutral-800 whitespace-nowrap"
-        >
+        <ContactUsButton className="hidden sm:inline-flex pressable bg-ink text-white text-xs sm:text-sm font-medium px-4 sm:px-5 py-2.5 rounded-full hover:bg-neutral-800 whitespace-nowrap">
           {siteConfig.contactUs.label}
-        </a>
+        </ContactUsButton>
 
         {/* Mobile Hamburger Button */}
         <button
@@ -237,13 +235,12 @@ export function Navbar() {
                   <span>Masuk / Daftar Anggota</span>
                 </Link>
               )}
-              <a
-                href={siteConfig.contactUs.href}
-                onClick={() => setMenuOpen(false)}
+              <ContactUsButton
+                onAfterClick={() => setMenuOpen(false)}
                 className="pressable flex w-full items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-800"
               >
                 {siteConfig.contactUs.label}
-              </a>
+              </ContactUsButton>
             </div>
           </nav>
         </div>

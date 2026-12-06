@@ -26,10 +26,10 @@ const previewTabs: PreviewTab[] = [
     eyebrow: "01 / ARSIP MATA KULIAH",
     title: "Folder materi per fakultas dan semester.",
     summary:
-      "Akses catatan, latihan soal, dan arsip kuliah untuk 13 fakultas dan sekolah di ITB. Dimulai dari kurikulum lengkap STEI-K Semester 1, 2 IF, dan 2 STI.",
+      "Akses catatan, latihan soal, dan arsip kuliah untuk 13 fakultas dan sekolah di ITB.",
     ctaLabel: "Lompat ke Pustaka",
     ctaHref: "#library",
-    meta: "13 FAKULTAS • STEI-K TERSEDIA",
+    meta: "13 FAKULTAS",
   },
   {
     id: "fakultas",

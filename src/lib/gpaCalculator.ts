@@ -1,5 +1,9 @@
 import { coursesByCode, facultyCurricula } from "@/data/courses";
 import { FACULTY_CODES, type FacultyCode } from "@/data/faculties";
+import {
+  sanitizeCourseGradeBreakdown,
+  type CourseGradeBreakdown,
+} from "@/lib/courseGradeCalculator";
 
 export const GRADE_WEIGHTS = {
   A: 4,
@@ -40,6 +44,7 @@ export interface CalculatorCourse {
   name: string;
   sks: number;
   grade: GradeLetter;
+  gradeBreakdown?: CourseGradeBreakdown;
 }
 
 export interface CalculatorSemester {
@@ -360,7 +365,7 @@ export function updateCourseInSemester(
   state: FacultyCalculatorState,
   semesterId: string,
   courseId: string,
-  patch: Partial<Pick<CalculatorCourse, "name" | "sks" | "grade">>
+  patch: Partial<Pick<CalculatorCourse, "name" | "sks" | "grade" | "gradeBreakdown">>
 ): FacultyCalculatorState {
   return {
     ...state,
@@ -383,6 +388,9 @@ export function updateCourseInSemester(
               patch.grade !== undefined && isValidGrade(patch.grade)
                 ? patch.grade
                 : course.grade,
+            ...(patch.gradeBreakdown !== undefined
+              ? { gradeBreakdown: patch.gradeBreakdown }
+              : {}),
           };
         }),
       };
@@ -516,6 +524,8 @@ function sanitizeCourse(raw: unknown): CalculatorCourse | null {
     return null;
   }
 
+  const gradeBreakdown = sanitizeCourseGradeBreakdown(record.gradeBreakdown);
+
   return {
     id,
     code:
@@ -525,6 +535,7 @@ function sanitizeCourse(raw: unknown): CalculatorCourse | null {
     name,
     sks: clampSks(record.sks),
     grade: record.grade,
+    ...(gradeBreakdown ? { gradeBreakdown } : {}),
   };
 }
 

@@ -1,3 +1,13 @@
+/**
+ * =============================================================================
+ * PANDUAN ADMIN — DATA PRESTASI & PENCAPAIAN (src/data/achievements.ts)
+ * =============================================================================
+ * - Data bawaan yang tampil pada halaman /achievements (Mode Simulasi Lokal).
+ * - Saat Supabase terhubung, Admin dan Anggota dapat menambah prestasi langsung
+ *   lewat UI; perubahan/hapus oleh Anggota dikirim ke antrean izin Admin.
+ * =============================================================================
+ */
+
 export interface AchievementItem {
   id: string;
   /** Tahun pencapaian (otomatis dikelompokkan dari tahun terbaru ke terlama) */
@@ -35,18 +45,6 @@ export const achievements: AchievementItem[] = [
       "Entri contoh untuk menunjukkan tampilan prestasi dengan beberapa anggota penerima. Ganti judul, daftar penerima, deskripsi, serta tambahkan foto dokumentasi di src/data/achievements.ts.",
     imageUrl: null,
     imageAlt: "Placeholder foto dokumentasi prestasi anggota Ikasatu ITB",
-    detailUrl: null,
-    isExample: true,
-  },
-  {
-    id: "contoh-prestasi-2025",
-    year: 2025,
-    title: "[Contoh] Penghargaan Karya Ilmiah Mahasiswa Tingkat Nasional",
-    recipients: ["Nama Anggota 3 (Contoh)"],
-    description:
-      "Entri contoh dari tahun sebelumnya untuk memperlihatkan pengelompokan otomatis per tahun serta pencarian berdasarkan judul, nama anggota, atau tahun.",
-    imageUrl: null,
-    imageAlt: "Placeholder foto dokumentasi karya ilmiah anggota Ikasatu ITB",
     detailUrl: null,
     isExample: true,
   },

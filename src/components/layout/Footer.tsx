@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/data/site";
+import { ContactUsButton } from "@/components/layout/ContactModal";
 
 export function Footer() {
   return (
@@ -21,14 +22,11 @@ export function Footer() {
             {siteConfig.organization}
           </p>
           <h2 className="hero-display text-ink mb-8">
-            {siteConfig.tagline}.
+            {siteConfig.tagline}
           </h2>
-          <a
-            href={siteConfig.contactUs.href}
-            className="pressable inline-flex items-center justify-center bg-ink text-white text-sm font-medium px-8 py-4 rounded-full hover:bg-neutral-800"
-          >
+          <ContactUsButton className="pressable inline-flex items-center justify-center bg-ink text-white text-sm font-medium px-8 py-4 rounded-full hover:bg-neutral-800">
             {siteConfig.contactUs.label}
-          </a>
+          </ContactUsButton>
         </div>
 
         <div className="mt-16 sm:mt-20 pt-8 border-t border-hairline flex flex-col md:flex-row items-start md:items-center justify-between gap-6 text-xs text-muted font-mono">
@@ -54,21 +52,25 @@ export function Footer() {
                 {item.label}
               </Link>
             ))}
-            <a
-              href={siteConfig.contacts.email.href}
-              className="hover:text-ink transition-colors"
-            >
-              Email (Placeholder)
-            </a>
-            {siteConfig.contacts.socials.map((social) => (
+            {!siteConfig.contacts.email.isPlaceholder ? (
               <a
-                key={social.label}
-                href={social.href}
+                href={siteConfig.contacts.email.href}
                 className="hover:text-ink transition-colors"
               >
-                {social.label}
+                {siteConfig.contacts.email.label}
               </a>
-            ))}
+            ) : null}
+            {siteConfig.contacts.socials
+              .filter((social) => !social.isPlaceholder)
+              .map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  className="hover:text-ink transition-colors"
+                >
+                  {social.label}
+                </a>
+              ))}
             <span className="text-subtle tabular-nums">&copy; 2026 ACADS IKASATU ITB</span>
           </div>
         </div>

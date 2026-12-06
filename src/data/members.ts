@@ -1,15 +1,23 @@
+/**
+ * =============================================================================
+ * PANDUAN ADMIN — DIREKTORI ANGGOTA ANGKATAN 2026 (src/data/members.ts)
+ * =============================================================================
+ * - Seluruh entri dikhususkan untuk Angkatan 2026.
+ * - Hapus/ganti entri bertanda `isExample: true` setelah data anggota asli siap
+ *   atau kelola langsung setelah login Admin melalui halaman /profil.
+ * - Kontak `instagram` dan `lineId` bersifat opsional bagi tiap anggota.
+ * =============================================================================
+ */
+
 import type { FacultyCode } from "@/data/faculties";
 import type { AccessTag, AccountRole } from "@/lib/auth";
 
 export type MemberRoleType = "pj" | "anggota";
-export type MemberAcademicStatus = "Mahasiswa" | "Alumni";
 
 export interface MemberItem {
   id: string;
-  /** Tahun angkatan masuk ITB (otomatis dikelompokkan dari terbaru ke terlama) */
+  /** Tahun angkatan masuk ITB (khusus Angkatan 2026) */
   year: number;
-  /** Status akademik: "Mahasiswa" atau "Alumni" */
-  academicStatus: MemberAcademicStatus;
   /** Peran di angkatan: "pj" (Penanggung Jawab) atau "anggota" (Anggota Biasa) */
   roleType: MemberRoleType;
   /** Role akun sistem: "admin" atau "anggota" */
@@ -39,9 +47,13 @@ export interface MemberItem {
    * Jika dikosongkan, otomatis memakai photoUrl (bila ada).
    */
   bgImageUrl?: string | null;
-  /** Tautan profil eksternal (mis. LinkedIn/Instagram/Portofolio), atau null jika belum diisi */
+  /** Tautan profil eksternal (mis. Portofolio/LinkedIn), atau null jika belum diisi */
   profileUrl: string | null;
   profileLabel?: string;
+  /** Kontak Instagram opsional (username tanpa @), atau null */
+  instagram?: string | null;
+  /** Kontak ID LINE opsional, atau null */
+  lineId?: string | null;
   /** Jenis Tag 1: Tag Biasa hanya tampilan (slug dari katalog, mis. "si-imut", "pelawak") */
   cosmeticTags?: string[];
   /** Jenis Tag 2: Tag Akses Fakultas/Prodi (memberi izin edit pustaka & pengenalan prodi terkait) */
@@ -51,39 +63,39 @@ export interface MemberItem {
 }
 
 /**
- * Daftar anggota Ikasatu ITB.
+ * Daftar anggota Ikasatu ITB Angkatan 2026.
  *
  * Cara mengisi:
  * 1. Hapus entri bertanda `isExample: true` jika data anggota asli sudah siap.
- * 2. Isi `academicStatus` ("Mahasiswa" / "Alumni") dan `roleType` ("pj" / "anggota").
+ * 2. Isi `roleType` ("pj" / "anggota"), `faculty`, dan `major`.
  * 3. Atur `bgColor` (warna solid) dan `bgImageUrl` agar latar spotlight tiap orang unik.
  */
 export const members: MemberItem[] = [
   {
-    id: "contoh-pj-2025",
+    id: "contoh-pj-2026-1",
     year: 2026,
-    academicStatus: "Mahasiswa",
     roleType: "pj",
     accountRole: "anggota",
     name: "Nama PJ STEI-K (Contoh)",
     faculty: "STEI-K",
     major: "Teknik Informatika",
     quote: "Pastikan tidak ada teman satu angkatan yang tertinggal informasi.",
-    bio: "Entri contoh untuk Penanggung Jawab (PJ) angkatan 2026. Ganti nama, kutipan, bio singkat, warna latar kustom, serta tambahkan foto potret di src/data/members.ts atau menu Akun.",
+    bio: "Entri contoh untuk Penanggung Jawab (PJ) angkatan 2026. Ganti nama, kutipan, bio singkat, warna latar kustom, serta tambahkan foto potret di src/data/members.ts atau menu Profil.",
     photoUrl: null,
     photoAlt: "Placeholder foto potret PJ STEI-K",
     bgColor: "#524352",
     bgImageUrl: "/images/hero-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    instagram: null,
+    lineId: null,
     cosmeticTags: ["ambiezz-abiezz", "pelawak"],
     accessTags: [{ faculty: "STEI-K", major: "Teknik Informatika" }],
     isExample: true,
   },
   {
-    id: "contoh-anggota-2025-1",
+    id: "contoh-anggota-2026-1",
     year: 2026,
-    academicStatus: "Mahasiswa",
     roleType: "anggota",
     accountRole: "anggota",
     name: "Nama Anggota FTI (Contoh)",
@@ -97,14 +109,15 @@ export const members: MemberItem[] = [
     bgImageUrl: "/images/footer-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    instagram: null,
+    lineId: null,
     cosmeticTags: ["si-imut"],
     accessTags: [{ faculty: "FTI", major: "Teknik Industri" }],
     isExample: true,
   },
   {
-    id: "contoh-pj-2024",
+    id: "contoh-pj-2026-2",
     year: 2026,
-    academicStatus: "Mahasiswa",
     roleType: "pj",
     accountRole: "admin",
     name: "Nama PJ SBM (Contoh)",
@@ -118,14 +131,15 @@ export const members: MemberItem[] = [
     bgImageUrl: "/images/hero-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    instagram: null,
+    lineId: null,
     cosmeticTags: ["bossy"],
     accessTags: [{ faculty: "SBM", major: "Manajemen" }],
     isExample: true,
   },
   {
-    id: "contoh-anggota-2024-1",
+    id: "contoh-anggota-2026-2",
     year: 2026,
-    academicStatus: "Mahasiswa",
     roleType: "anggota",
     accountRole: "anggota",
     name: "Nama Anggota FTMD (Contoh)",
@@ -139,6 +153,8 @@ export const members: MemberItem[] = [
     bgImageUrl: "/images/footer-ikasatu.webp",
     profileUrl: null,
     profileLabel: "Profil",
+    instagram: null,
+    lineId: null,
     cosmeticTags: ["pelawak"],
     accessTags: [{ faculty: "FTMD", major: "Teknik Mesin" }],
     isExample: true,

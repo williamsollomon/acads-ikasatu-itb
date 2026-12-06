@@ -5,6 +5,11 @@ import {
   MEMBER_MEDIA_BUCKET,
   sanitizeMemberMediaBuffer,
 } from "@/lib/authServer";
+import {
+  GDRIVE_STORAGE_FOLDERS,
+  isGoogleDriveConfigured,
+  uploadBufferToGoogleDrive,
+} from "@/lib/googleDriveStorage";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabaseServer";
 
 export const runtime = "nodejs";
@@ -13,9 +18,12 @@ export const dynamic = "force-dynamic";
 const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) {
+  const driveReady = isGoogleDriveConfigured();
+  const supabaseReady = isSupabaseConfigured();
+
+  if (!driveReady && !supabaseReady) {
     return NextResponse.json(
-      { error: "Supabase belum dikonfigurasi pada server." },
+      { error: "Penyimpanan media (Google Drive / Supabase) belum dikonfigurasi pada server." },
       { status: 503 },
     );
   }
@@ -50,6 +58,25 @@ export async function POST(request: Request) {
     const rawBuffer = Buffer.from(await file.arrayBuffer());
     const cleanWebp = await sanitizeMemberMediaBuffer(rawBuffer);
     const folder = kind === "bg" ? "backgrounds" : "portraits";
+
+    if (driveReady) {
+      const targetFolderId =
+        kind === "bg"
+          ? GDRIVE_STORAGE_FOLDERS.memberBackgrounds
+          : GDRIVE_STORAGE_FOLDERS.memberPortraits;
+      const uploaded = await uploadBufferToGoogleDrive({
+        buffer: cleanWebp,
+        fileName: `${sessionUser.memberId}-${folder}-${randomUUID().slice(0, 8)}.webp`,
+        mimeType: "image/webp",
+        folderId: targetFolderId,
+      });
+
+      return NextResponse.json(
+        { ok: true, url: uploaded.proxyUrl, storage: "gdrive" },
+        { status: 201 },
+      );
+    }
+
     const path = `${sessionUser.id}/${folder}/${randomUUID().slice(0, 12)}.webp`;
 
     const adminClient = getSupabaseAdminClient();

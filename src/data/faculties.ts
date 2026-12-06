@@ -1,3 +1,14 @@
+/**
+ * =============================================================================
+ * PANDUAN ADMIN — DATA FAKULTAS & PROGRAM STUDI ITB (src/data/faculties.ts)
+ * =============================================================================
+ * - `faculties`: data tampilan pada seksi "02 / Fakultas & Jurusan" (/academic).
+ *   Isi hanya dari sumber terverifikasi resmi itb.ac.id.
+ * - `FACULTY_PROGRAM_OPTIONS`: daftar opsi prodi resmi untuk dropdown di /login,
+ *   /profil, dan panel Admin.
+ * =============================================================================
+ */
+
 export interface StudyProgram {
   name: string;
   officialUrl: string;
