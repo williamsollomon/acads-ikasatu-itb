@@ -170,6 +170,37 @@
     transform-origin: bottom center;
   }
 
+  /* Animasi dissolve halus saat berganti anggota pada spotlight */
+  @keyframes memberDissolveIn {
+    0% {
+      opacity: 0;
+      transform: scale(0.992);
+      filter: blur(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+    }
+  }
+
+  .animate-member-dissolve {
+    animation: memberDissolveIn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* Tipografi khusus halaman /anggota (tema klasik editorial) */
+  .font-anggota-display {
+    font-family: var(--font-anggota-display), Georgia, serif;
+  }
+
+  .font-anggota-serif {
+    font-family: var(--font-anggota-serif), Georgia, serif;
+  }
+
+  .font-anggota-body {
+    font-family: var(--font-anggota-body), system-ui, sans-serif;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .folder-float {
       animation: none;
@@ -183,6 +214,10 @@
     .animate-dropdown-down,
     .animate-dropdown-up {
       animation: backdropFadeIn 120ms ease-out forwards;
+    }
+
+    .animate-member-dissolve {
+      animation: backdropFadeIn 180ms ease-out forwards;
     }
   }
 }

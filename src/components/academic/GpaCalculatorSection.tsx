@@ -29,7 +29,10 @@ import {
   type SteikTrack,
 } from "@/lib/gpaCalculator";
 import { ConfirmDialog } from "@/components/academic/ConfirmDialog";
+import { GpaCourseTable } from "@/components/academic/GpaCourseTable";
+import { GpaSemesterSidebar } from "@/components/academic/GpaSemesterSidebar";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
+import { CheckIcon, PlusIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 type FeedbackTone = "success" | "error" | "neutral";
@@ -528,122 +531,14 @@ export function GpaCalculatorSection() {
 
           {/* Area Kerja 2 Kolom: Daftar Semester (Kiri) + Tabel Mata Kuliah (Kanan) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pt-2 border-t border-hairline">
-            {/* Daftar Semester beserta IP */}
-            <div className="lg:col-span-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-subtle whitespace-nowrap">
-                  Daftar Semester ({currentState.semesters.length})
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleAddSemester}
-                  className="pressable shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-canvas border border-hairline px-3 py-1.5 text-xs font-medium text-ink hover:border-ink"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                    <path
-                      d="M8 3.25V12.75M3.25 8H12.75"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span>Tambah semester</span>
-                </button>
-              </div>
-
-              <div
-                className="space-y-2"
-                role="tablist"
-                aria-label="Daftar semester kalkulator"
-              >
-                {currentState.semesters.map((sem) => {
-                  const isActive = sem.id === activeSemester.id;
-                  const summary =
-                    semesterSummaries.get(sem.id) ?? calculateSemesterSummary(sem.courses);
-                  const included = isSemesterIncludedInIpk(sem, currentState.selectedTrack);
-                  const removable = canRemoveSemester(currentState, sem.id);
-
-                  return (
-                    <div
-                      key={sem.id}
-                      className={cn(
-                        "flex items-center gap-2 rounded-2xl border p-1.5 transition-colors",
-                        isActive
-                          ? "bg-ink border-ink text-white"
-                          : "bg-canvas border-hairline text-ink hover:border-neutral-300"
-                      )}
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => handleSelectSemester(sem.id)}
-                        className="pressable flex-1 min-w-0 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-left"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{sem.name}</p>
-                          <p
-                            className={cn(
-                              "font-mono text-[11px] tabular-nums mt-0.5",
-                              isActive ? "text-white/75" : "text-subtle"
-                            )}
-                          >
-                            {summary.totalSks} SKS
-                            {sem.track
-                              ? included
-                                ? " · Jalur aktif"
-                                : " · Tidak masuk IPK"
-                              : ""}
-                          </p>
-                        </div>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-medium tabular-nums",
-                            isActive
-                              ? "bg-white/15 text-white"
-                              : included
-                                ? "bg-white border border-hairline text-ink"
-                                : "bg-white/70 border border-hairline text-subtle"
-                          )}
-                        >
-                          {summary.formattedIp}
-                        </span>
-                      </button>
-
-                      {removable ? (
-                        <button
-                          type="button"
-                          onClick={() => handleRequestDeleteSemester(sem.id)}
-                          aria-label={`Hapus ${sem.name}`}
-                          title={`Hapus ${sem.name}`}
-                          className={cn(
-                            "pressable shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
-                            isActive
-                              ? "text-white/75 hover:bg-white/15 hover:text-white"
-                              : "text-subtle hover:bg-white hover:text-[#b91c1c]"
-                          )}
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            className="h-4 w-4"
-                          >
-                            <path
-                              d="M4.5 6H15.5M8 6V4.5C8 4.22 8.22 4 8.5 4H11.5C11.78 4 12 4.22 12 4.5V6M6 6L6.7 15.1C6.74 15.61 7.16 16 7.67 16H12.33C12.84 16 13.26 15.61 13.3 15.1L14 6"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <GpaSemesterSidebar
+              state={currentState}
+              activeSemesterId={activeSemester.id}
+              semesterSummaries={semesterSummaries}
+              onSelectSemester={handleSelectSemester}
+              onAddSemester={handleAddSemester}
+              onRequestDeleteSemester={handleRequestDeleteSemester}
+            />
 
             {/* Tabel Mata Kuliah Semester Aktif */}
             <div className="lg:col-span-8 space-y-5 min-w-0">
@@ -669,248 +564,15 @@ export function GpaCalculatorSection() {
                 ) : null}
               </div>
 
-              {activeSemester.courses.length === 0 ? (
-                <div className="rounded-2xl bg-canvas border border-dashed border-line-strong px-5 py-12 text-center space-y-3">
-                  <p className="text-sm sm:text-base font-medium text-ink">
-                    Belum ada mata kuliah di {activeSemester.name}
-                  </p>
-                  <p className="text-xs sm:text-sm text-muted max-w-sm mx-auto leading-relaxed">
-                    Tambahkan mata kuliah beserta SKS (1–6) dan nilai indeks untuk mulai menghitung IP
-                    semester.
-                  </p>
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={handleAddCourse}
-                      className="pressable inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-neutral-800"
-                    >
-                      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                        <path
-                          d="M8 3.25V12.75M3.25 8H12.75"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <span>Tambah mata kuliah</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  {/* Tampilan Ponsel (< md): Kartu 2 baris agar rapi di 360px tanpa scroll horizontal */}
-                  <div className="md:hidden space-y-3">
-                    {activeSemester.courses.map((course, idx) => (
-                      <div
-                        key={course.id}
-                        className="rounded-2xl bg-canvas border border-hairline p-3.5 space-y-3"
-                      >
-                        <div className="flex items-start gap-2">
-                          <div className="flex-1 min-w-0 space-y-1">
-                            <label
-                              htmlFor={`mobile-name-${course.id}`}
-                              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-subtle"
-                            >
-                              <span>Mata Kuliah {idx + 1}</span>
-                              {course.code ? (
-                                <span className="rounded bg-white border border-hairline px-1.5 py-0.5 text-ink">
-                                  {course.code}
-                                </span>
-                              ) : null}
-                            </label>
-                            <input
-                              id={`mobile-name-${course.id}`}
-                              data-course-name-id={course.id}
-                              type="text"
-                              value={course.name}
-                              onChange={(e) =>
-                                handleUpdateCourse(course.id, { name: e.target.value })
-                              }
-                              placeholder="Nama mata kuliah..."
-                              className="h-10 w-full rounded-xl border border-hairline bg-white px-3 text-sm text-ink placeholder:text-subtle focus:border-ink"
-                            />
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveCourse(course.id)}
-                            aria-label={`Hapus mata kuliah ${course.name || `baris ${idx + 1}`}`}
-                            className="pressable mt-5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-hairline bg-white text-subtle hover:border-[#b91c1c] hover:text-[#b91c1c]"
-                          >
-                            <svg
-                              aria-hidden="true"
-                              viewBox="0 0 20 20"
-                              fill="none"
-                              className="h-4 w-4"
-                            >
-                              <path
-                                d="M4.5 6H15.5M8 6V4.5C8 4.22 8.22 4 8.5 4H11.5C11.78 4 12 4.22 12 4.5V6M6 6L6.7 15.1C6.74 15.61 7.16 16 7.67 16H12.33C12.84 16 13.26 15.61 13.3 15.1L14 6"
-                                stroke="currentColor"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div className="space-y-1">
-                            <span
-                              id={`mobile-sks-label-${course.id}`}
-                              className="block font-mono text-[10px] uppercase tracking-wider text-subtle"
-                            >
-                              SKS
-                            </span>
-                            <CustomSelect
-                              id={`mobile-sks-${course.id}`}
-                              ariaLabelledBy={`mobile-sks-label-${course.id}`}
-                              value={String(course.sks)}
-                              options={sksSelectOptions}
-                              onChange={(val) =>
-                                handleUpdateCourse(course.id, {
-                                  sks: Number.parseInt(val, 10),
-                                })
-                              }
-                              size="sm"
-                              triggerClassName="h-10 rounded-xl bg-white"
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <span
-                              id={`mobile-grade-label-${course.id}`}
-                              className="block font-mono text-[10px] uppercase tracking-wider text-subtle"
-                            >
-                              Nilai
-                            </span>
-                            <CustomSelect
-                              id={`mobile-grade-${course.id}`}
-                              ariaLabelledBy={`mobile-grade-label-${course.id}`}
-                              value={course.grade}
-                              options={gradeSelectOptions}
-                              onChange={(val) =>
-                                handleUpdateCourse(course.id, {
-                                  grade: val,
-                                })
-                              }
-                              size="sm"
-                              align="right"
-                              triggerClassName="h-10 rounded-xl bg-white"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Tampilan Tablet/Desktop (>= md): Tabel bersih 4 kolom */}
-                  <div className="hidden md:block rounded-2xl border border-hairline overflow-hidden">
-                    <table className="w-full border-collapse text-left">
-                      <thead>
-                        <tr className="bg-canvas border-b border-hairline font-mono text-[11px] uppercase tracking-wider text-subtle">
-                          <th scope="col" className="py-3 pl-4 pr-2 font-medium">
-                            Nama Mata Kuliah
-                          </th>
-                          <th scope="col" className="py-3 px-2 font-medium w-[98px]">
-                            SKS
-                          </th>
-                          <th scope="col" className="py-3 px-2 font-medium w-[116px]">
-                            Nilai
-                          </th>
-                          <th scope="col" className="py-3 pl-1 pr-3 font-medium text-right w-[52px]">
-                            Hapus
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-hairline bg-white">
-                        {activeSemester.courses.map((course, idx) => (
-                          <tr key={course.id} className="hover:bg-canvas/60 transition-colors">
-                            <td className="py-2.5 pl-4 pr-2">
-                              <div className="flex items-center gap-2 min-w-0">
-                                {course.code ? (
-                                  <span className="shrink-0 rounded-md bg-canvas border border-hairline px-2 py-1 font-mono text-[11px] text-muted">
-                                    {course.code}
-                                  </span>
-                                ) : null}
-                                <label htmlFor={`desktop-name-${course.id}`} className="sr-only">
-                                  Nama mata kuliah baris {idx + 1}
-                                </label>
-                                <input
-                                  id={`desktop-name-${course.id}`}
-                                  data-course-name-id={course.id}
-                                  type="text"
-                                  value={course.name}
-                                  onChange={(e) =>
-                                    handleUpdateCourse(course.id, { name: e.target.value })
-                                  }
-                                  placeholder="Nama mata kuliah..."
-                                  className="h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm text-ink placeholder:text-subtle hover:border-hairline focus:border-ink focus:bg-white transition-colors"
-                                />
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-2">
-                              <CustomSelect
-                                id={`desktop-sks-${course.id}`}
-                                ariaLabel={`SKS untuk ${course.name || `baris ${idx + 1}`}`}
-                                value={String(course.sks)}
-                                options={sksSelectOptions}
-                                onChange={(val) =>
-                                  handleUpdateCourse(course.id, {
-                                    sks: Number.parseInt(val, 10),
-                                  })
-                                }
-                                size="sm"
-                                menuMinWidth={112}
-                              />
-                            </td>
-                            <td className="py-2.5 px-2">
-                              <CustomSelect
-                                id={`desktop-grade-${course.id}`}
-                                ariaLabel={`Nilai untuk ${course.name || `baris ${idx + 1}`}`}
-                                value={course.grade}
-                                options={gradeSelectOptions}
-                                onChange={(val) =>
-                                  handleUpdateCourse(course.id, {
-                                    grade: val,
-                                  })
-                                }
-                                size="sm"
-                                align="right"
-                                menuMinWidth={132}
-                              />
-                            </td>
-                            <td className="py-2.5 pl-1 pr-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveCourse(course.id)}
-                                aria-label={`Hapus mata kuliah ${course.name || `baris ${idx + 1}`}`}
-                                title="Hapus mata kuliah"
-                                className="pressable inline-flex h-9 w-9 items-center justify-center rounded-lg text-subtle hover:bg-canvas hover:text-[#b91c1c] transition-colors"
-                              >
-                                <svg
-                                  aria-hidden="true"
-                                  viewBox="0 0 20 20"
-                                  fill="none"
-                                  className="h-4 w-4"
-                                >
-                                  <path
-                                    d="M4.5 6H15.5M8 6V4.5C8 4.22 8.22 4 8.5 4H11.5C11.78 4 12 4.22 12 4.5V6M6 6L6.7 15.1C6.74 15.61 7.16 16 7.67 16H12.33C12.84 16 13.26 15.61 13.3 15.1L14 6"
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
+              <GpaCourseTable
+                semesterName={activeSemester.name}
+                courses={activeSemester.courses}
+                sksSelectOptions={sksSelectOptions}
+                gradeSelectOptions={gradeSelectOptions}
+                onAddCourse={handleAddCourse}
+                onUpdateCourse={handleUpdateCourse}
+                onRemoveCourse={handleRemoveCourse}
+              />
 
               {/* Tombol Aksi: Tambah Mata Kuliah, Simpan, Reset */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -919,14 +581,7 @@ export function GpaCalculatorSection() {
                   onClick={handleAddCourse}
                   className="pressable inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-canvas border border-hairline px-5 text-sm font-medium text-ink hover:border-ink"
                 >
-                  <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                    <path
-                      d="M8 3.25V12.75M3.25 8H12.75"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+                  <PlusIcon />
                   <span>Tambah mata kuliah</span>
                 </button>
 
@@ -943,15 +598,7 @@ export function GpaCalculatorSection() {
                     onClick={handleSave}
                     className="pressable inline-flex h-10 flex-1 sm:flex-none items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-white hover:bg-neutral-800"
                   >
-                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                      <path
-                        d="M3.25 8.5L6.5 11.75L12.75 4.75"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <CheckIcon />
                     <span>Simpan</span>
                   </button>
                 </div>

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { CourseItem } from "@/data/courses";
 import { isPlaceholderDriveUrl } from "@/data/courses";
 import type { FacultyCode } from "@/data/faculties";
+import { ExternalArrowIcon } from "@/components/ui/Icons";
 
 export interface CourseDetailModalProps {
   course: CourseItem | null;
@@ -136,15 +137,7 @@ export function CourseDetailModal({
                 className="pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-medium text-white hover:bg-neutral-800"
               >
                 <span>Buka di Google Drive</span>
-                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                  <path
-                    d="M5 11L11 5M11 5H6.5M11 5V9.5"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <ExternalArrowIcon />
               </a>
               {isPlaceholder ? (
                 <p className="text-center font-mono text-[11px] text-subtle">

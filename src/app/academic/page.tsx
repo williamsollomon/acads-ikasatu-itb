@@ -41,12 +41,12 @@ export default function AcademicPage() {
                 className="h-[18px] w-[18px] object-contain"
               />
               <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-                {siteConfig.tagline} &bull; Academic Library
+                Ikasatu ITB &bull; Academic Library
               </span>
             </div>
 
-            <h1 className="hero-display text-ink mb-6">
-              {siteConfig.name}.
+            <h1 className="hero-display uppercase text-ink mb-6">
+              {siteConfig.name}
             </h1>
 
             <p className="text-[17px] sm:text-[18px] leading-[1.6] text-ink/75 max-w-xl mx-auto mb-10 font-normal">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   coursesByCode,
   facultyCurricula,
@@ -11,6 +11,7 @@ import { faculties, type FacultyCode } from "@/data/faculties";
 import { siteConfig } from "@/data/site";
 import { CourseFolderCard } from "@/components/academic/CourseFolderCard";
 import { CourseDetailModal } from "@/components/academic/CourseDetailModal";
+import { CloseIcon, SearchIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export interface LibrarySectionProps {
@@ -33,10 +34,13 @@ export function LibrarySection({
 
   const curriculum = facultyCurricula[selectedFaculty];
 
-  function handleFacultyChange(code: FacultyCode) {
-    onSelectFaculty(code);
+  useEffect(() => {
     setSelectedSemesterId("all");
     setSearchQuery("");
+  }, [selectedFaculty]);
+
+  function handleFacultyChange(code: FacultyCode) {
+    onSelectFaculty(code);
   }
 
   // Kumpulkan daftar mata kuliah unik sesuai fakultas dan tab semester yang dipilih
@@ -216,20 +220,7 @@ export function LibrarySection({
                 <label htmlFor="course-search-input" className="sr-only">
                   Cari nama atau kode mata kuliah
                 </label>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle"
-                >
-                  <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />
-                  <path
-                    d="M13.5 13.5L16.5 16.5"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle" />
                 <input
                   id="course-search-input"
                   type="search"
@@ -245,14 +236,7 @@ export function LibrarySection({
                     aria-label="Hapus kata kunci pencarian"
                     className="pressable absolute right-2.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full flex items-center justify-center text-subtle hover:text-ink"
                   >
-                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                      <path
-                        d="M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                    <CloseIcon />
                   </button>
                 ) : null}
               </div>
