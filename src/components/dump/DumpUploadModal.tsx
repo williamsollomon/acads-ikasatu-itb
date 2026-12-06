@@ -6,13 +6,16 @@ import {
   DUMP_MAX_CAPTION_LENGTH,
   DUMP_MAX_FILE_BYTES,
   validateUploadMetadata,
+  type DumpPhotoItem,
 } from "@/lib/dump";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { CheckIcon, CloseIcon, UploadIcon } from "@/components/ui/Icons";
 
 interface DumpUploadModalProps {
   open: boolean;
   configured: boolean;
   onClose: () => void;
+  onDemoUpload?: (photo: DumpPhotoItem) => void;
 }
 
 async function compressImageInBrowser(file: File): Promise<File> {
@@ -65,11 +68,55 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+async function fileToDemoDumpItem(
+  file: File,
+  caption: string | null,
+  ownerUserId: string,
+): Promise<DumpPhotoItem> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Gagal membaca file gambar."));
+      el.src = objectUrl;
+    });
+
+    const maxEdge = 1200;
+    const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+    const targetW = Math.max(1, Math.round(img.width * scale));
+    const targetH = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas browser tidak tersedia.");
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    const dataUrl = canvas.toDataURL("image/webp", 0.82);
+
+    return {
+      id: `demo-upload-${Date.now().toString(36)}`,
+      imageUrl: dataUrl,
+      thumbUrl: dataUrl,
+      caption,
+      width: targetW,
+      height: targetH,
+      createdAt: new Date().toISOString(),
+      ownerUserId,
+    };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function DumpUploadModal({
   open,
   configured,
   onClose,
+  onDemoUpload,
 }: DumpUploadModalProps) {
+  const { user } = useAuth();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
@@ -158,9 +205,29 @@ export function DumpUploadModal({
     }
 
     if (!configured) {
-      setError(
-        "Supabase belum dihubungkan di .env.local. Setelah kredensial diisi, foto akan otomatis masuk ke antrean moderasi.",
-      );
+      if (!user || !onDemoUpload) {
+        setError("Masuk terlebih dahulu untuk mengunggah foto.");
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const newPhoto = await fileToDemoDumpItem(
+          selectedFile,
+          validation.cleanCaption,
+          user.id,
+        );
+        onDemoUpload(newPhoto);
+        setSuccessMessage(
+          "Foto berhasil ditambahkan ke kanvas simulasi lokal (kamu dapat mengedit atau menghapus foto ini kapan saja).",
+        );
+        resetForm();
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memproses foto lokal.",
+        );
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 

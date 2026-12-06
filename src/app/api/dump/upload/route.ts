@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { getCurrentSessionUser } from "@/lib/authServer";
 import {
   checkRateLimitWindow,
   DUMP_MAX_UPLOADS_PER_HOUR,
   validateUploadMetadata,
 } from "@/lib/dump";
 import { sanitizeAndCreateThumb } from "@/lib/dumpImage";
+import {
+  GDRIVE_STORAGE_FOLDERS,
+  isGoogleDriveConfigured,
+  uploadBufferToGoogleDrive,
+} from "@/lib/googleDriveStorage";
 import {
   DUMP_PENDING_BUCKET,
   extractClientIp,
@@ -25,6 +31,14 @@ export async function POST(request: Request) {
           "Supabase belum dikonfigurasi pada server (.env.local). Hubungi pengurus untuk mengaktifkan unggah foto.",
       },
       { status: 503 },
+    );
+  }
+
+  const sessionUser = await getCurrentSessionUser();
+  if (!sessionUser) {
+    return NextResponse.json(
+      { error: "Silakan masuk terlebih dahulu untuk mengunggah foto ke Dump." },
+      { status: 401 },
     );
   }
 
@@ -99,36 +113,56 @@ export async function POST(request: Request) {
     }
 
     const photoId = randomUUID();
-    const fullPath = `${photoId}/full.webp`;
-    const thumbPath = `${photoId}/thumb.webp`;
+    const useGoogleDrive = isGoogleDriveConfigured();
+    let fullPath = `${photoId}/full.webp`;
+    let thumbPath = `${photoId}/thumb.webp`;
 
-    const fullUpload = await supabase.storage
-      .from(DUMP_PENDING_BUCKET)
-      .upload(fullPath, sanitized.fullBuffer, {
-        contentType: sanitized.contentType,
-        upsert: false,
-      });
+    if (useGoogleDrive) {
+      const [fullDrive, thumbDrive] = await Promise.all([
+        uploadBufferToGoogleDrive({
+          buffer: sanitized.fullBuffer,
+          fileName: `${photoId}-full.webp`,
+          mimeType: sanitized.contentType,
+          folderId: GDRIVE_STORAGE_FOLDERS.dumpPending,
+        }),
+        uploadBufferToGoogleDrive({
+          buffer: sanitized.thumbBuffer,
+          fileName: `${photoId}-thumb.webp`,
+          mimeType: sanitized.contentType,
+          folderId: GDRIVE_STORAGE_FOLDERS.dumpPending,
+        }),
+      ]);
+      fullPath = fullDrive.storagePath;
+      thumbPath = thumbDrive.storagePath;
+    } else {
+      const fullUpload = await supabase.storage
+        .from(DUMP_PENDING_BUCKET)
+        .upload(fullPath, sanitized.fullBuffer, {
+          contentType: sanitized.contentType,
+          upsert: false,
+        });
 
-    if (fullUpload.error) {
-      return NextResponse.json(
-        { error: "Gagal menyimpan foto ke antrean moderasi." },
-        { status: 500 },
-      );
-    }
+      if (fullUpload.error) {
+        return NextResponse.json(
+          { error: "Gagal menyimpan foto ke antrean moderasi." },
+          { status: 500 },
+        );
+      }
 
-    const thumbUpload = await supabase.storage
-      .from(DUMP_PENDING_BUCKET)
-      .upload(thumbPath, sanitized.thumbBuffer, {
-        contentType: sanitized.contentType,
-        upsert: false,
-      });
+      const thumbUpload = await supabase.storage
+        .from(DUMP_PENDING_BUCKET)
+        .upload(thumbPath, sanitized.thumbBuffer, {
+          contentType: sanitized.contentType,
+          upsert: false,
+        });
 
-    if (thumbUpload.error) {
-      await supabase.storage.from(DUMP_PENDING_BUCKET).remove([fullPath]);
-      return NextResponse.json(
-        { error: "Gagal menyimpan thumbnail foto ke antrean moderasi." },
-        { status: 500 },
-      );
+      if (thumbUpload.error) {
+        await supabase.storage.from(DUMP_PENDING_BUCKET).remove([fullPath]);
+        return NextResponse.json(
+          { error: "Gagal menyimpan thumbnail foto ke antrean moderasi." },
+          { status: 500 },
+        );
+      }
     }
 
     const { error: insertError } = await supabase.from("dump_photos").insert({
@@ -140,12 +174,15 @@ export async function POST(request: Request) {
       width: sanitized.width,
       height: sanitized.height,
       uploader_hash: uploaderHash,
+      owner_user_id: sessionUser.id,
     });
 
     if (insertError) {
-      await supabase.storage
-        .from(DUMP_PENDING_BUCKET)
-        .remove([fullPath, thumbPath]);
+      if (!useGoogleDrive) {
+        await supabase.storage
+          .from(DUMP_PENDING_BUCKET)
+          .remove([fullPath, thumbPath]);
+      }
       return NextResponse.json(
         { error: "Gagal mencatat data foto ke database." },
         { status: 500 },

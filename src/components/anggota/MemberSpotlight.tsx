@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { MemberItem } from "@/data/members";
-import type { CosmeticTagItem } from "@/lib/auth";
+import { buildInstagramUrl, normalizeInstagramHandle, type CosmeticTagItem } from "@/lib/auth";
 import { MemberTagBadges } from "@/components/anggota/MemberTagBadges";
 import {
+  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   EditIcon,
@@ -36,30 +37,63 @@ export function MemberSpotlight({
   canEditActive,
   onSelectMember,
 }: MemberSpotlightProps) {
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerStartRef = useRef<{
+    id: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [copiedLine, setCopiedLine] = useState(false);
 
   const customBgColor = active.bgColor ?? DEFAULT_BG_COLOR;
   const customBgImage =
     active.bgImageUrl !== undefined ? active.bgImageUrl : active.photoUrl;
+  const igHandle = active.instagram
+    ? normalizeInstagramHandle(active.instagram)
+    : null;
+  const lineId = active.lineId?.trim() || null;
 
-  function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
-    if (event.touches.length !== 1) return;
-    const touch = event.touches[0];
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  function isInteractiveTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof HTMLElement &&
+      Boolean(target.closest("a, button, input, select, textarea"))
+    );
   }
 
-  function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    if (!start || event.changedTouches.length !== 1) return;
+  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    if (isInteractiveTarget(event.target)) return;
+    pointerStartRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    setDragOffsetX(0);
+  }
 
-    const touch = event.changedTouches[0];
-    const deltaX = touch.clientX - start.x;
-    const deltaY = touch.clientY - start.y;
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const start = pointerStartRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 6) {
+      const clamped = Math.max(-64, Math.min(64, deltaX * 0.45));
+      setDragOffsetX(clamped);
+    }
+  }
+
+  function finishPointerGesture(event: React.PointerEvent<HTMLDivElement>) {
+    const start = pointerStartRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    pointerStartRef.current = null;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    setDragOffsetX(0);
 
     if (
       Math.abs(deltaX) < SWIPE_THRESHOLD_PX ||
-      Math.abs(deltaX) <= Math.abs(deltaY) * 1.2
+      Math.abs(deltaX) <= Math.abs(deltaY) * 1.15
     ) {
       return;
     }
@@ -68,6 +102,16 @@ export function MemberSpotlight({
       onSelectMember(next.id);
     } else if (deltaX > 0 && prev) {
       onSelectMember(prev.id);
+    }
+  }
+
+  async function handleCopyLineId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedLine(true);
+      setTimeout(() => setCopiedLine(false), 1800);
+    } catch {
+      // Abaikan jika clipboard ditolak
     }
   }
 
@@ -84,11 +128,16 @@ export function MemberSpotlight({
       id="spotlight-anggota"
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishPointerGesture}
+      onPointerCancel={() => {
+        pointerStartRef.current = null;
+        setDragOffsetX(0);
+      }}
       aria-roledescription="carousel"
-      aria-label="Spotlight anggota Ikasatu ITB"
-      className="font-anggota-body relative w-full overflow-hidden border-y border-[#D4CFC5] bg-[#EAE7DF] scroll-mt-24 focus-visible:outline-2 focus-visible:outline-[#524352]"
+      aria-label="Spotlight anggota Ikasatu ITB. Klik panah atau geser kiri dan kanan."
+      className="font-anggota-body relative w-full overflow-hidden border-y border-[#D4CFC5] bg-[#EAE7DF] scroll-mt-24 touch-pan-y select-none focus-visible:outline-2 focus-visible:outline-[#524352] cursor-grab active:cursor-grabbing"
     >
       {/* Gambar Latar Kustom Agak Transparan Menembus Seluruh Kanvas */}
       {customBgImage ? (
@@ -137,6 +186,7 @@ export function MemberSpotlight({
       {prev ? (
         <button
           type="button"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onSelectMember(prev.id)}
           aria-label={`Anggota sebelumnya: ${prev.name}`}
           title={`Sebelumnya: ${prev.name}`}
@@ -150,6 +200,7 @@ export function MemberSpotlight({
       {next ? (
         <button
           type="button"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onSelectMember(next.id)}
           aria-label={`Anggota berikutnya: ${next.name}`}
           title={`Berikutnya: ${next.name}`}
@@ -162,7 +213,12 @@ export function MemberSpotlight({
       {/* Konten Utama Full-Bleed dengan Animasi Dissolve Halus */}
       <div
         key={active.id}
-        className="relative z-10 max-w-[1320px] mx-auto px-14 sm:px-20 lg:px-24 pt-12 sm:pt-16 pb-12 lg:pb-0 min-h-[560px] lg:min-h-[620px] flex flex-col justify-between animate-member-dissolve"
+        style={
+          dragOffsetX !== 0
+            ? { transform: `translate3d(${dragOffsetX}px, 0, 0)` }
+            : undefined
+        }
+        className="relative z-10 max-w-[1320px] mx-auto px-14 sm:px-20 lg:px-24 pt-12 sm:pt-16 pb-12 lg:pb-0 min-h-[560px] lg:min-h-[620px] flex flex-col justify-between animate-member-dissolve transition-transform duration-150 ease-out"
       >
         {/* Indikator Urutan Halus & Tombol Edit Profil di Pojok Kanan Atas */}
         <div className="flex items-center justify-end gap-3">
@@ -231,7 +287,7 @@ export function MemberSpotlight({
               )}
 
               <span className="font-anggota-body text-xs font-medium uppercase tracking-[0.18em] text-[#FAF7F2]/90">
-                {active.faculty} &middot; {active.academicStatus}
+                {active.faculty} &middot; ANGKATAN 2026
               </span>
             </div>
           </div>
@@ -271,7 +327,11 @@ export function MemberSpotlight({
               {active.bio}
             </p>
 
-            <dl className="pt-2 space-y-1.5 text-xs sm:text-[13.5px] font-anggota-body">
+            <dl className="pt-2 space-y-1.5 text-xs sm:text-[13.5px] font-anggota-body select-text">
+              <div className="flex items-baseline gap-2.5">
+                <dt className="font-semibold text-[#2B2529] shrink-0">Nama:</dt>
+                <dd className="text-[#4F484C] font-medium">{active.name}</dd>
+              </div>
               <div className="flex items-baseline gap-2.5">
                 <dt className="font-semibold text-[#2B2529] shrink-0">
                   Fakultas / Prodi:
@@ -281,10 +341,6 @@ export function MemberSpotlight({
                 </dd>
               </div>
               <div className="flex items-baseline gap-2.5">
-                <dt className="font-semibold text-[#2B2529] shrink-0">Status:</dt>
-                <dd className="text-[#4F484C]">{active.academicStatus}</dd>
-              </div>
-              <div className="flex items-baseline gap-2.5">
                 <dt className="font-semibold text-[#2B2529] shrink-0">Peran:</dt>
                 <dd className="text-[#4F484C]">
                   {active.roleType === "pj"
@@ -292,6 +348,40 @@ export function MemberSpotlight({
                     : "Anggota Biasa"}
                 </dd>
               </div>
+              {(igHandle || lineId) && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <dt className="font-semibold text-[#2B2529] shrink-0">Kontak:</dt>
+                  <dd className="flex flex-wrap items-center gap-1.5">
+                    {igHandle ? (
+                      <a
+                        href={buildInstagramUrl(igHandle)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pressable inline-flex items-center rounded-full border border-[#3A3538]/20 bg-[#F5F2EC]/90 px-2.5 py-0.5 text-[11px] font-medium text-[#2B2529] hover:bg-white"
+                      >
+                        IG @{igHandle}
+                      </a>
+                    ) : null}
+                    {lineId ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyLineId(lineId)}
+                        title="Salin ID LINE"
+                        className="pressable inline-flex items-center gap-1 rounded-full border border-[#3A3538]/20 bg-[#F5F2EC]/90 px-2.5 py-0.5 text-[11px] font-medium text-[#2B2529] hover:bg-white"
+                      >
+                        {copiedLine ? (
+                          <>
+                            <CheckIcon className="h-3 w-3" />
+                            <span>LINE Tersalin</span>
+                          </>
+                        ) : (
+                          <span>LINE: {lineId}</span>
+                        )}
+                      </button>
+                    ) : null}
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <MemberTagBadges

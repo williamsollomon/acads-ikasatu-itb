@@ -2,6 +2,10 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { DumpPhotoStatus } from "@/lib/dump";
 import {
+  buildGoogleDriveProxyUrl,
+  extractGoogleDriveFileId,
+} from "@/lib/googleDriveStorage";
+import {
   buildPublicApprovedUrl,
   DUMP_ADMIN_COOKIE,
   DUMP_PENDING_BUCKET,
@@ -69,8 +73,13 @@ export async function GET(request: Request) {
     rows.map(async (row) => {
       let thumbUrl = "";
       let imageUrl = "";
+      const thumbDriveId = extractGoogleDriveFileId(row.thumb_path);
+      const fullDriveId = extractGoogleDriveFileId(row.storage_path);
 
-      if (row.status === "disetujui") {
+      if (thumbDriveId && fullDriveId) {
+        thumbUrl = buildGoogleDriveProxyUrl(thumbDriveId);
+        imageUrl = buildGoogleDriveProxyUrl(fullDriveId);
+      } else if (row.status === "disetujui") {
         thumbUrl = buildPublicApprovedUrl(row.thumb_path);
         imageUrl = buildPublicApprovedUrl(row.storage_path);
       } else if (row.status === "menunggu") {

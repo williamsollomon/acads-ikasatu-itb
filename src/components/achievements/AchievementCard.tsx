@@ -1,13 +1,32 @@
 import type { AchievementItem } from "@/data/achievements";
-import { ExternalArrowIcon, TrophyIcon, UserIcon } from "@/components/ui/Icons";
+import {
+  EditIcon,
+  ExternalArrowIcon,
+  FlagIcon,
+  TrashIcon,
+  TrophyIcon,
+  UserIcon,
+} from "@/components/ui/Icons";
 
 export interface AchievementCardProps {
   item: AchievementItem;
+  canDirectEdit?: boolean;
+  canRequestChange?: boolean;
+  onEdit?: (item: AchievementItem) => void;
+  onDelete?: (item: AchievementItem) => void;
+  onRequestChange?: (item: AchievementItem) => void;
 }
 
-export function AchievementCard({ item }: AchievementCardProps) {
+export function AchievementCard({
+  item,
+  canDirectEdit = false,
+  canRequestChange = false,
+  onEdit,
+  onDelete,
+  onRequestChange,
+}: AchievementCardProps) {
   return (
-    <article className="group flex flex-col rounded-[28px] bg-white border border-hairline p-4 sm:p-5 shadow-subtle hover:shadow-lift hover:border-neutral-300 transition-[box-shadow,border-color] duration-200">
+    <article className="group flex flex-col rounded-[28px] bg-white border border-hairline p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-[0_6px_16px_-10px_rgba(0,0,0,0.08)] hover:border-neutral-300 transition-[box-shadow,border-color] duration-200">
       {/* Thumbnail Rasio 4:3 */}
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-canvas border border-hairline mb-5">
         {item.imageUrl ? (
@@ -82,11 +101,45 @@ export function AchievementCard({ item }: AchievementCardProps) {
               >
                 Lihat selengkapnya
               </button>
-              <p className="text-center font-mono text-[10px] text-subtle">
-                Tautan detail belum diisi di src/data/achievements.ts
-              </p>
+              {item.isExample ? (
+                <p className="text-center font-mono text-[10px] text-subtle">
+                  Tautan detail belum diisi di src/data/achievements.ts
+                </p>
+              ) : null}
             </div>
           )}
+
+          {canDirectEdit ? (
+            <div className="mt-3 pt-3 border-t border-hairline flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => onEdit?.(item)}
+                className="pressable inline-flex items-center gap-1 rounded-full bg-canvas border border-hairline px-3 py-1.5 text-xs font-medium text-ink hover:border-ink"
+              >
+                <EditIcon className="h-3 w-3" />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete?.(item)}
+                className="pressable inline-flex items-center gap-1 rounded-full border border-hairline px-3 py-1.5 text-xs font-medium text-[#9B3B1E] hover:bg-canvas"
+              >
+                <TrashIcon className="h-3 w-3" />
+                Hapus
+              </button>
+            </div>
+          ) : canRequestChange ? (
+            <div className="mt-3 pt-3 border-t border-hairline flex justify-end">
+              <button
+                type="button"
+                onClick={() => onRequestChange?.(item)}
+                className="pressable inline-flex items-center gap-1.5 rounded-full bg-canvas border border-hairline px-3 py-1.5 text-[11px] font-medium text-muted hover:border-ink hover:text-ink"
+              >
+                <FlagIcon className="h-3 w-3" />
+                Ajukan Edit / Hapus (Izin Admin)
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </article>

@@ -71,7 +71,6 @@ export async function PATCH(request: Request) {
         patch.major,
       );
     }
-    if (patch.academicStatus !== undefined) dbPatch.academic_status = patch.academicStatus;
     if (patch.quote !== undefined) dbPatch.quote = patch.quote;
     if (patch.bio !== undefined) dbPatch.bio = patch.bio;
     if (patch.photoUrl !== undefined) dbPatch.photo_url = patch.photoUrl;
@@ -79,6 +78,8 @@ export async function PATCH(request: Request) {
     if (patch.bgImageUrl !== undefined) dbPatch.bg_image_url = patch.bgImageUrl;
     if (patch.profileUrl !== undefined) dbPatch.profile_url = patch.profileUrl;
     if (patch.profileLabel !== undefined) dbPatch.profile_label = patch.profileLabel;
+    if (patch.instagram !== undefined) dbPatch.instagram = patch.instagram;
+    if (patch.lineId !== undefined) dbPatch.line_id = patch.lineId;
     if (patch.cosmeticTags !== undefined) dbPatch.cosmetic_tags = patch.cosmeticTags;
 
     const { data: updated, error } = await adminClient

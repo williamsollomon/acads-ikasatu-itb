@@ -29,8 +29,10 @@ import {
   type SteikTrack,
 } from "@/lib/gpaCalculator";
 import { ConfirmDialog } from "@/components/academic/ConfirmDialog";
+import { CourseGradeModal } from "@/components/academic/CourseGradeModal";
 import { GpaCourseTable } from "@/components/academic/GpaCourseTable";
 import { GpaSemesterSidebar } from "@/components/academic/GpaSemesterSidebar";
+import type { CourseGradeBreakdown } from "@/lib/courseGradeCalculator";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
 import { CheckIcon, PlusIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
@@ -72,6 +74,7 @@ export function GpaCalculatorSection() {
   const [lastSavedAt, setLastSavedAt] = useState<string>("");
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation>(null);
+  const [gradeModalCourseId, setGradeModalCourseId] = useState<string | null>(null);
   const lastAddedCourseIdRef = useRef<string | null>(null);
 
   // Muat data tersimpan dari localStorage secara aman saat komponen aktif di browser
@@ -150,7 +153,6 @@ export function GpaCalculatorSection() {
         badge: fac.code,
         label: fac.fullName,
         meta: fac.hasCourseMaterials ? "Preset" : undefined,
-        highlightDot: fac.hasCourseMaterials,
       })),
     []
   );
@@ -253,11 +255,30 @@ export function GpaCalculatorSection() {
 
   function handleUpdateCourse(
     courseId: string,
-    patch: { name?: string; sks?: number; grade?: GradeLetter }
+    patch: {
+      name?: string;
+      sks?: number;
+      grade?: GradeLetter;
+      gradeBreakdown?: CourseGradeBreakdown;
+    }
   ) {
     updateCurrentFacultyState((prev) =>
       updateCourseInSemester(prev, activeSemester.id, courseId, patch)
     );
+  }
+
+  function handleSaveCourseBreakdown(
+    courseId: string,
+    breakdown: CourseGradeBreakdown,
+    appliedGrade?: GradeLetter,
+  ) {
+    updateCurrentFacultyState((prev) =>
+      updateCourseInSemester(prev, activeSemester.id, courseId, {
+        gradeBreakdown: breakdown,
+        ...(appliedGrade ? { grade: appliedGrade } : {}),
+      }),
+    );
+    setGradeModalCourseId(null);
   }
 
   function handleRemoveCourse(courseId: string) {
@@ -551,6 +572,9 @@ export function GpaCalculatorSection() {
                     {activeSemester.courses.length} MATA KULIAH &bull;{" "}
                     {activeSemesterSummary.totalSks} SKS &bull; IP {activeSemesterSummary.formattedIp}
                   </p>
+                  <p className="text-[11px] text-muted mt-1">
+                    Klik nama mata kuliah untuk menghitung nilai indeks (UAS, UTS, 2x KBF, Tugas).
+                  </p>
                 </div>
 
                 {!activeSemesterIncluded && activeSemester.track ? (
@@ -571,6 +595,7 @@ export function GpaCalculatorSection() {
                 gradeSelectOptions={gradeSelectOptions}
                 onAddCourse={handleAddCourse}
                 onUpdateCourse={handleUpdateCourse}
+                onOpenGradeModal={(courseId) => setGradeModalCourseId(courseId)}
                 onRemoveCourse={handleRemoveCourse}
               />
 
@@ -651,6 +676,17 @@ export function GpaCalculatorSection() {
           </div>
         </div>
       </div>
+
+      <CourseGradeModal
+        open={gradeModalCourseId !== null}
+        course={
+          gradeModalCourseId
+            ? activeSemester.courses.find((c) => c.id === gradeModalCourseId) ?? null
+            : null
+        }
+        onClose={() => setGradeModalCourseId(null)}
+        onSaveBreakdown={handleSaveCourseBreakdown}
+      />
 
       {/* Dialog Konfirmasi Reset / Hapus Semester */}
       <ConfirmDialog

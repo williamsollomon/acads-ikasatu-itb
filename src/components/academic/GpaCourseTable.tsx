@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { calculateCourseGrade } from "@/lib/courseGradeCalculator";
 import type { CalculatorCourse, GradeLetter } from "@/lib/gpaCalculator";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
-import { PlusIcon, TrashIcon } from "@/components/ui/Icons";
+import { EditIcon, PlusIcon, TrashIcon } from "@/components/ui/Icons";
 
 export interface GpaCourseTableProps {
   semesterName: string;
@@ -14,6 +16,7 @@ export interface GpaCourseTableProps {
     courseId: string,
     patch: { name?: string; sks?: number; grade?: GradeLetter }
   ) => void;
+  onOpenGradeModal: (courseId: string) => void;
   onRemoveCourse: (courseId: string) => void;
 }
 
@@ -24,8 +27,10 @@ export function GpaCourseTable({
   gradeSelectOptions,
   onAddCourse,
   onUpdateCourse,
+  onOpenGradeModal,
   onRemoveCourse,
 }: GpaCourseTableProps) {
+  const [renamingCourseId, setRenamingCourseId] = useState<string | null>(null);
   if (courses.length === 0) {
     return (
       <div className="rounded-2xl bg-canvas border border-dashed border-line-strong px-5 py-12 text-center space-y-3">
@@ -72,15 +77,60 @@ export function GpaCourseTable({
                     </span>
                   ) : null}
                 </label>
-                <input
-                  id={`mobile-name-${course.id}`}
-                  data-course-name-id={course.id}
-                  type="text"
-                  value={course.name}
-                  onChange={(e) => onUpdateCourse(course.id, { name: e.target.value })}
-                  placeholder="Nama mata kuliah..."
-                  className="h-10 w-full rounded-xl border border-hairline bg-white px-3 text-sm text-ink placeholder:text-subtle focus:border-ink"
-                />
+                {course.name.trim() && renamingCourseId !== course.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenGradeModal(course.id)}
+                      className="pressable flex-1 min-w-0 h-10 rounded-xl border border-hairline bg-white px-3 text-left text-sm font-medium text-ink hover:border-ink flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">{course.name}</span>
+                      {course.gradeBreakdown ? (
+                        <span className="font-mono text-[11px] text-diaBlue shrink-0 tabular-nums">
+                          {(() => {
+                            const s = calculateCourseGrade(course.gradeBreakdown).finalScore;
+                            return s !== null ? s.toFixed(1) : "Rincian";
+                          })()}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[10px] text-subtle shrink-0">
+                          Hitung
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRenamingCourseId(course.id)}
+                      aria-label={`Ubah nama ${course.name}`}
+                      className="pressable inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-hairline bg-white text-subtle hover:text-ink"
+                    >
+                      <EditIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      id={`mobile-name-${course.id}`}
+                      data-course-name-id={course.id}
+                      type="text"
+                      value={course.name}
+                      onChange={(e) => onUpdateCourse(course.id, { name: e.target.value })}
+                      onBlur={() => setRenamingCourseId(null)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") setRenamingCourseId(null);
+                      }}
+                      placeholder="Nama mata kuliah..."
+                      className="h-10 w-full rounded-xl border border-hairline bg-white px-3 text-sm text-ink placeholder:text-subtle focus:border-ink"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onOpenGradeModal(course.id)}
+                      className="pressable shrink-0 h-10 rounded-xl border border-hairline bg-white px-2.5 text-xs font-medium text-ink hover:border-ink"
+                    >
+                      Nilai
+                    </button>
+                  </div>
+                )}
               </div>
 
               <button
@@ -166,18 +216,74 @@ export function GpaCourseTable({
                         {course.code}
                       </span>
                     ) : null}
-                    <label htmlFor={`desktop-name-${course.id}`} className="sr-only">
-                      Nama mata kuliah baris {idx + 1}
-                    </label>
-                    <input
-                      id={`desktop-name-${course.id}`}
-                      data-course-name-id={course.id}
-                      type="text"
-                      value={course.name}
-                      onChange={(e) => onUpdateCourse(course.id, { name: e.target.value })}
-                      placeholder="Nama mata kuliah..."
-                      className="h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm text-ink placeholder:text-subtle hover:border-hairline focus:border-ink focus:bg-white transition-colors"
-                    />
+                    {course.name.trim() && renamingCourseId !== course.id ? (
+                      <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onOpenGradeModal(course.id)}
+                          title="Klik untuk membuka kalkulator nilai indeks (UAS, UTS, 2x KBF, Tugas)"
+                          className="group flex-1 min-w-0 h-9 rounded-lg px-2 text-left text-sm text-ink hover:bg-canvas transition-colors flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate font-medium group-hover:underline underline-offset-4">
+                            {course.name}
+                          </span>
+                          {course.gradeBreakdown ? (
+                            (() => {
+                              const calc = calculateCourseGrade(course.gradeBreakdown);
+                              return calc.finalScore !== null ? (
+                                <span className="shrink-0 rounded-full bg-canvas border border-hairline px-2 py-0.5 font-mono text-[10px] text-diaBlue tabular-nums">
+                                  {calc.finalScore.toFixed(1)}
+                                </span>
+                              ) : (
+                                <span className="shrink-0 font-mono text-[10px] text-subtle opacity-0 group-hover:opacity-100 transition-opacity">
+                                  Hitung
+                                </span>
+                              );
+                            })()
+                          ) : (
+                            <span className="shrink-0 font-mono text-[10px] text-subtle opacity-0 group-hover:opacity-100 transition-opacity">
+                              Hitung nilai
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRenamingCourseId(course.id)}
+                          aria-label={`Ubah nama ${course.name}`}
+                          title="Ubah nama mata kuliah"
+                          className="pressable inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-canvas hover:text-ink"
+                        >
+                          <EditIcon className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                        <label htmlFor={`desktop-name-${course.id}`} className="sr-only">
+                          Nama mata kuliah baris {idx + 1}
+                        </label>
+                        <input
+                          id={`desktop-name-${course.id}`}
+                          data-course-name-id={course.id}
+                          type="text"
+                          value={course.name}
+                          onChange={(e) => onUpdateCourse(course.id, { name: e.target.value })}
+                          onBlur={() => setRenamingCourseId(null)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") setRenamingCourseId(null);
+                          }}
+                          placeholder="Nama mata kuliah..."
+                          className="h-9 w-full min-w-0 rounded-lg border border-hairline bg-white px-2 text-sm text-ink placeholder:text-subtle focus:border-ink transition-colors"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => onOpenGradeModal(course.id)}
+                          title="Buka kalkulator nilai mata kuliah"
+                          className="pressable shrink-0 rounded-lg border border-hairline bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink hover:border-ink"
+                        >
+                          Rincian
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </td>
                 <td className="py-2.5 px-2">

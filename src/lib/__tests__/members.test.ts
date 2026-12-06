@@ -9,82 +9,85 @@ import {
 const sampleMembers: MemberItem[] = [
   {
     id: "m1",
-    year: 2024,
-    academicStatus: "Alumni",
+    year: 2026,
     roleType: "pj",
     name: "Budi Santoso",
     faculty: "STEI-K",
     major: "Teknik Informatika",
     quote: "Tetap solid.",
-    bio: "Anggota angkatan 2024.",
+    bio: "Anggota angkatan 2026.",
     photoUrl: null,
     profileUrl: null,
+    cosmeticTags: ["ambiezz-abiezz"],
+    accessTags: [{ faculty: "STEI-K", major: "Teknik Informatika" }],
   },
   {
     id: "m2",
-    year: 2025,
-    academicStatus: "Mahasiswa",
+    year: 2026,
     roleType: "anggota",
     name: "Citra Lestari",
     faculty: "FTI",
     major: "Teknik Industri",
     quote: "Belajar bersama.",
-    bio: "Anggota angkatan 2025.",
+    bio: "Anggota teknik industri.",
     photoUrl: null,
     profileUrl: null,
+    cosmeticTags: ["si-imut"],
+    accessTags: [{ faculty: "FTI", major: "Teknik Industri" }],
   },
   {
     id: "m3",
-    year: 2025,
-    academicStatus: "Mahasiswa",
+    year: 2026,
     roleType: "pj",
     name: "Andi Wijaya",
     faculty: "SBM",
     major: "Manajemen",
     quote: "Terus bertumbuh.",
-    bio: "Koordinator angkatan 2025.",
+    bio: "Koordinator SBM.",
     photoUrl: null,
     profileUrl: null,
+    cosmeticTags: ["bossy"],
+    accessTags: [{ faculty: "SBM", major: "Manajemen" }],
   },
 ];
 
-describe("direktori anggota", () => {
+describe("direktori anggota khusus angkatan 2026", () => {
   it("mengambil daftar tahun unik secara menurun", () => {
-    expect(getMemberYears(sampleMembers)).toEqual([2025, 2024]);
+    expect(getMemberYears(sampleMembers)).toEqual([2026]);
   });
 
-  it("mengelompokkan anggota per tahun dengan PJ didahulukan sebelum anggota biasa", () => {
+  it("mengelompokkan anggota dengan PJ didahulukan sebelum anggota biasa", () => {
     const groups = filterAndGroupMembers(sampleMembers, "");
-    expect(groups.map((g) => g.year)).toEqual([2025, 2024]);
-    expect(groups[0].pjItems.map((m) => m.id)).toEqual(["m3"]);
+    expect(groups.map((g) => g.year)).toEqual([2026]);
+    expect(groups[0].pjItems.map((m) => m.id)).toEqual(["m1", "m3"]);
     expect(groups[0].regularItems.map((m) => m.id)).toEqual(["m2"]);
-    expect(groups[0].items.map((m) => m.id)).toEqual(["m3", "m2"]);
-    expect(groups[1].pjItems.map((m) => m.id)).toEqual(["m1"]);
+    expect(groups[0].items.map((m) => m.id)).toEqual(["m1", "m3", "m2"]);
   });
 
-  it("menyaring berdasarkan nama, fakultas, jurusan, tahun, atau peran PJ/Anggota", () => {
+  it("hanya menyaring berdasarkan nama, fakultas, prodi/jurusan, dan tag", () => {
     expect(filterAndGroupMembers(sampleMembers, "citra")).toMatchObject([
-      { year: 2025, items: [sampleMembers[1]] },
+      { year: 2026, items: [sampleMembers[1]] },
     ]);
     expect(filterAndGroupMembers(sampleMembers, "stei-k")).toMatchObject([
-      { year: 2024, items: [sampleMembers[0]] },
+      { year: 2026, items: [sampleMembers[0]] },
     ]);
-    expect(filterAndGroupMembers(sampleMembers, "", 2024)).toMatchObject([
-      { year: 2024, items: [sampleMembers[0]] },
+    expect(filterAndGroupMembers(sampleMembers, "teknik industri")).toMatchObject([
+      { year: 2026, items: [sampleMembers[1]] },
     ]);
+    expect(filterAndGroupMembers(sampleMembers, "ambiezz abiezz")).toMatchObject([
+      { year: 2026, items: [sampleMembers[0]] },
+    ]);
+
+    // Kutipan, bio, atau kata peran ("penanggung jawab") tidak ikut dicocokkan oleh kotak pencarian
+    expect(filterAndGroupMembers(sampleMembers, "tetap solid")).toEqual([]);
+    expect(filterAndGroupMembers(sampleMembers, "penanggung jawab")).toEqual([]);
+
+    // Filter peran tetap bekerja melalui tab filter peran
     expect(filterAndGroupMembers(sampleMembers, "", "all", "pj")).toMatchObject([
-      { year: 2025, items: [sampleMembers[2]] },
-      { year: 2024, items: [sampleMembers[0]] },
+      { year: 2026, items: [sampleMembers[0], sampleMembers[2]] },
     ]);
     expect(filterAndGroupMembers(sampleMembers, "", "all", "anggota")).toMatchObject([
-      { year: 2025, items: [sampleMembers[1]] },
-    ]);
-    expect(filterAndGroupMembers(sampleMembers, "penanggung jawab")).toMatchObject([
-      { year: 2025, items: [sampleMembers[2]] },
-      { year: 2024, items: [sampleMembers[0]] },
-    ]);
-    expect(filterAndGroupMembers(sampleMembers, "alumni")).toMatchObject([
-      { year: 2024, items: [sampleMembers[0]] },
+      { year: 2026, items: [sampleMembers[1]] },
     ]);
   });
 

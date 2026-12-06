@@ -247,3 +247,26 @@ create policy "Publik baca member-media"
   for select
   to anon, authenticated
   using (bucket_id = 'member-media');
+
+-- =============================================================================
+-- 6. Pengaturan Situs (Hubungi Kami CP) & Kontak Opsional Anggota
+-- =============================================================================
+
+alter table public.profiles
+  add column if not exists instagram text;
+
+alter table public.profiles
+  add column if not exists line_id text;
+
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+
+drop policy if exists "Publik baca site_settings" on public.site_settings;
+create policy "Publik baca site_settings"
+  on public.site_settings for select to anon, authenticated using (true);

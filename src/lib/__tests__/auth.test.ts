@@ -95,7 +95,7 @@ describe("aturan hak akses Admin vs Anggota", () => {
 });
 
 describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi", () => {
-  it("membuang field terlarang seperti role, accessTags, roleType, dan tag tidak terdaftar, serta memvalidasi major sesuai fakultas", () => {
+  it("membuang field terlarang seperti role, accessTags, roleType, dan tag tidak terdaftar, serta memvalidasi major dan kontak opsional", () => {
     const allowed = DEFAULT_COSMETIC_TAGS.map((t) => t.slug);
     const steikMajors = getProgramOptionsForFaculty("STEI-K");
 
@@ -105,7 +105,8 @@ describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi", () => {
         major: "Sistem dan Teknologi Informasi",
         quote: "Gas terus!",
         bgColor: "#3f4c46",
-        academicStatus: "Alumni",
+        instagram: "@budi.itb",
+        lineId: "budi_line",
         cosmeticTags: ["si-imut", "tag-ilegal"],
         // percobaan eskalasi hak akses:
         role: "admin",
@@ -120,12 +121,14 @@ describe("sanitizeSelfProfilePatch & sinkronisasi tag prodi", () => {
     expect(cleaned.name).toBe("Budi Baru");
     expect(cleaned.major).toBe("Sistem dan Teknologi Informasi");
     expect(cleaned.bgColor).toBe("#3F4C46");
-    expect(cleaned.academicStatus).toBe("Alumni");
+    expect(cleaned.instagram).toBe("budi.itb");
+    expect(cleaned.lineId).toBe("budi_line");
     expect(cleaned.cosmeticTags).toEqual(["si-imut"]);
     expect(cleaned).not.toHaveProperty("role");
     expect(cleaned).not.toHaveProperty("roleType");
     expect(cleaned).not.toHaveProperty("accessTags");
     expect(cleaned).not.toHaveProperty("faculty");
+    expect(cleaned).not.toHaveProperty("academicStatus");
 
     const invalidMajorCleaned = sanitizeSelfProfilePatch(
       { major: "Teknik Mesin" },
@@ -163,8 +166,7 @@ describe("pencarian tag di direktori anggota", () => {
     const list: MemberItem[] = [
       {
         id: "x1",
-        year: 2025,
-        academicStatus: "Mahasiswa",
+        year: 2026,
         roleType: "anggota",
         name: "Sari",
         faculty: "FITB",

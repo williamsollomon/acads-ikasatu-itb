@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import sharp from "sharp";
 import { FACULTY_CODES, type FacultyCode } from "@/data/faculties";
-import type { MemberAcademicStatus, MemberItem, MemberRoleType } from "@/data/members";
+import type { MemberItem, MemberRoleType } from "@/data/members";
 import {
   DEFAULT_COSMETIC_TAGS,
   type AccessTag,
@@ -26,7 +26,6 @@ export interface ProfileRow {
   member_id: string;
   name: string;
   year: number;
-  academic_status: MemberAcademicStatus;
   role_type: MemberRoleType;
   faculty: string;
   major: string;
@@ -37,6 +36,8 @@ export interface ProfileRow {
   bg_image_url: string | null;
   profile_url: string | null;
   profile_label: string | null;
+  instagram?: string | null;
+  line_id?: string | null;
   cosmetic_tags: string[] | null;
   access_tags: unknown;
 }
@@ -66,8 +67,7 @@ export function rowToMemberItem(row: ProfileRow): MemberItem {
 
   return {
     id: row.member_id,
-    year: row.year,
-    academicStatus: row.academic_status === "Alumni" ? "Alumni" : "Mahasiswa",
+    year: 2026,
     roleType: row.role_type === "pj" ? "pj" : "anggota",
     accountRole: row.role === "admin" ? "admin" : "anggota",
     email: row.email,
@@ -81,6 +81,8 @@ export function rowToMemberItem(row: ProfileRow): MemberItem {
     bgImageUrl: row.bg_image_url ?? null,
     profileUrl: row.profile_url ?? null,
     profileLabel: row.profile_label ?? undefined,
+    instagram: row.instagram ?? null,
+    lineId: row.line_id ?? null,
     cosmeticTags: Array.isArray(row.cosmetic_tags) ? row.cosmetic_tags : [],
     accessTags: parseAccessTagsJson(row.access_tags),
   };

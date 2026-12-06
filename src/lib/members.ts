@@ -17,8 +17,8 @@ export function getMemberYears(items: readonly MemberItem[]): number[] {
 }
 
 /**
- * Menyaring daftar anggota berdasarkan kata kunci (nama, fakultas, jurusan, peran, kutipan, tahun,
- * atau status PJ/Anggota) serta filter tahun/peran opsional, lalu mengelompokkannya per angkatan.
+ * Menyaring daftar anggota berdasarkan kata kunci (HANYA nama, fakultas, prodi/jurusan,
+ * dan tag) serta filter peran opsional, lalu mengelompokkannya per angkatan.
  */
 export function filterAndGroupMembers(
   items: readonly MemberItem[],
@@ -37,16 +37,9 @@ export function filterAndGroupMembers(
     }
     if (!normalizedQuery) return true;
 
-    const roleKeyword =
-      item.roleType === "pj" ? "pj penanggung jawab" : "anggota biasa";
-
-    if (String(item.year).includes(normalizedQuery)) return true;
-    if (item.academicStatus.toLowerCase().includes(normalizedQuery)) return true;
-    if (roleKeyword.includes(normalizedQuery)) return true;
     if (item.name.toLowerCase().includes(normalizedQuery)) return true;
     if (item.faculty.toLowerCase().includes(normalizedQuery)) return true;
     if (item.major.toLowerCase().includes(normalizedQuery)) return true;
-    if (item.quote.toLowerCase().includes(normalizedQuery)) return true;
     if (
       item.cosmeticTags?.some(
         (slug) =>
@@ -65,7 +58,7 @@ export function filterAndGroupMembers(
     ) {
       return true;
     }
-    return item.bio.toLowerCase().includes(normalizedQuery);
+    return false;
   });
 
   const groupedMap = new Map<

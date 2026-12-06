@@ -1,30 +1,265 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AchievementItem } from "@/data/achievements";
 import { siteConfig } from "@/data/site";
 import { filterAndGroupAchievements } from "@/lib/achievements";
+import {
+  canAddAchievement,
+  canMutateAchievementDirectly,
+  isAdmin,
+} from "@/lib/auth";
+import {
+  applyAchievementChangeRequest,
+  loadDemoAchievementRequests,
+  loadDemoAchievements,
+  saveDemoAchievementRequests,
+  saveDemoAchievements,
+  type AchievementChangeRequest,
+  type AchievementProposedPatch,
+} from "@/lib/contentStore";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { AchievementCard } from "@/components/achievements/AchievementCard";
-import { CloseIcon, SearchIcon, TrophyIcon } from "@/components/ui/Icons";
+import {
+  AchievementFormModal,
+  AchievementRequestModal,
+  AdminAchievementRequestsPanel,
+} from "@/components/achievements/AchievementModals";
+import { CloseIcon, PlusIcon, SearchIcon, ShieldIcon, TrophyIcon } from "@/components/ui/Icons";
 
 export interface AchievementsBoardProps {
   items: readonly AchievementItem[];
 }
 
-export function AchievementsBoard({ items }: AchievementsBoardProps) {
+export function AchievementsBoard({ items: seedItems }: AchievementsBoardProps) {
+  const { configured, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
+  const [items, setItems] = useState<AchievementItem[]>(() => [...seedItems]);
+  const [requests, setRequests] = useState<AchievementChangeRequest[]>([]);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<AchievementItem | null>(null);
+  const [requestTarget, setRequestTarget] = useState<AchievementItem | null>(null);
+  const [showRequestsPanel, setShowRequestsPanel] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  const loadAchievementsData = useCallback(async () => {
+    if (!configured) {
+      setItems(loadDemoAchievements());
+      setRequests(loadDemoAchievementRequests());
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/achievements", { cache: "no-store" });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        items?: AchievementItem[];
+        requests?: AchievementChangeRequest[];
+      };
+      if (res.ok && data.configured) {
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          setItems(data.items);
+        }
+        if (Array.isArray(data.requests)) {
+          setRequests(data.requests);
+        }
+      }
+    } catch {
+      // Pertahankan state terakhir jika offline
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    void loadAchievementsData();
+  }, [loadAchievementsData]);
 
   const yearGroups = useMemo(
     () => filterAndGroupAchievements(items, searchQuery),
-    [items, searchQuery]
+    [items, searchQuery],
   );
 
   const hasExampleItems = useMemo(
     () => items.some((item) => item.isExample),
-    [items]
+    [items],
+  );
+
+  const canAdd = canAddAchievement(user);
+  const canDirectMutate = canMutateAchievementDirectly(user);
+  const adminMode = isAdmin(user);
+  const pendingRequestCount = useMemo(
+    () => requests.filter((r) => r.status === "menunggu").length,
+    [requests],
   );
 
   const trimmedQuery = searchQuery.trim();
+
+  async function handleSaveAchievement(
+    payload: Omit<AchievementItem, "id">,
+    editId?: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!configured) {
+      const current = loadDemoAchievements();
+      if (editId) {
+        if (!canDirectMutate) {
+          return { ok: false, error: "Hanya admin yang dapat mengedit langsung." };
+        }
+        const next = current.map((item) =>
+          item.id === editId ? { ...item, ...payload } : item,
+        );
+        saveDemoAchievements(next);
+        setItems(next);
+        setStatusNotice(`Prestasi "${payload.title}" berhasil diperbarui.`);
+        return { ok: true };
+      }
+
+      const created: AchievementItem = {
+        id: `ach-${Date.now().toString(36)}`,
+        ...payload,
+      };
+      const next = [created, ...current];
+      saveDemoAchievements(next);
+      setItems(next);
+      setStatusNotice(`Prestasi "${payload.title}" berhasil ditambahkan.`);
+      return { ok: true };
+    }
+
+    const res = await fetch("/api/achievements", {
+      method: editId ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editId ? { id: editId, ...payload } : payload),
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      return { ok: false, error: json.error ?? "Gagal menyimpan prestasi." };
+    }
+    await loadAchievementsData();
+    setStatusNotice(
+      editId ? "Prestasi diperbarui." : "Prestasi baru berhasil ditambahkan.",
+    );
+    return { ok: true };
+  }
+
+  async function handleDirectDelete(item: AchievementItem) {
+    if (!canDirectMutate) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Hapus pencapaian "${item.title}"?`)
+    ) {
+      return;
+    }
+
+    if (!configured) {
+      const next = loadDemoAchievements().filter((a) => a.id !== item.id);
+      saveDemoAchievements(next);
+      setItems(next);
+      setStatusNotice(`Prestasi "${item.title}" telah dihapus.`);
+      return;
+    }
+
+    const res = await fetch(
+      `/api/achievements?id=${encodeURIComponent(item.id)}`,
+      { method: "DELETE" },
+    );
+    if (res.ok) {
+      await loadAchievementsData();
+      setStatusNotice(`Prestasi "${item.title}" telah dihapus.`);
+    }
+  }
+
+  async function handleSubmitChangeRequest(input: {
+    achievementId: string;
+    achievementTitle: string;
+    actionType: "edit" | "delete";
+    reason: string;
+    proposedPatch?: AchievementProposedPatch;
+  }): Promise<{ ok: boolean; error?: string }> {
+    if (!user) return { ok: false, error: "Silakan masuk terlebih dahulu." };
+
+    if (!configured) {
+      const nextReq: AchievementChangeRequest = {
+        id: `req-${Date.now().toString(36)}`,
+        achievementId: input.achievementId,
+        achievementTitle: input.achievementTitle,
+        requestedByUserId: user.id,
+        requestedByName: user.name,
+        actionType: input.actionType,
+        reason: input.reason,
+        proposedPatch: input.proposedPatch,
+        status: "menunggu",
+        createdAt: new Date().toISOString(),
+      };
+      const next = [nextReq, ...loadDemoAchievementRequests()];
+      saveDemoAchievementRequests(next);
+      setRequests(next);
+      setStatusNotice(
+        `Pengajuan ${input.actionType === "delete" ? "hapus" : "edit"} untuk "${input.achievementTitle}" dikirim ke Admin.`,
+      );
+      return { ok: true };
+    }
+
+    const res = await fetch("/api/achievements/requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      return { ok: false, error: json.error ?? "Gagal mengirim pengajuan." };
+    }
+    await loadAchievementsData();
+    setStatusNotice("Pengajuan perubahan dikirim ke antrean persetujuan Admin.");
+    return { ok: true };
+  }
+
+  async function handleAdminDecision(
+    requestId: string,
+    decision: "approve" | "reject",
+  ) {
+    if (!adminMode) return;
+
+    if (!configured) {
+      const currentReqs = loadDemoAchievementRequests();
+      const targetReq = currentReqs.find((r) => r.id === requestId);
+      if (!targetReq) return;
+
+      if (decision === "approve") {
+        const updatedItems = applyAchievementChangeRequest(
+          loadDemoAchievements(),
+          targetReq,
+        );
+        saveDemoAchievements(updatedItems);
+        setItems(updatedItems);
+      }
+
+      const nextStatus = decision === "approve" ? "disetujui" : "ditolak";
+      const updatedReqs = currentReqs.map((r) =>
+        r.id === requestId ? { ...r, status: nextStatus as "disetujui" | "ditolak" } : r,
+      );
+      saveDemoAchievementRequests(updatedReqs);
+      setRequests(updatedReqs);
+      setStatusNotice(
+        decision === "approve"
+          ? `Pengajuan "${targetReq.achievementTitle}" disetujui dan langsung diterapkan.`
+          : `Pengajuan untuk "${targetReq.achievementTitle}" ditolak.`,
+      );
+      return;
+    }
+
+    const res = await fetch("/api/achievements/requests", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, decision }),
+    });
+    if (res.ok) {
+      await loadAchievementsData();
+      setStatusNotice(
+        decision === "approve"
+          ? "Pengajuan perubahan disetujui dan diterapkan."
+          : "Pengajuan perubahan ditolak.",
+      );
+    }
+  }
 
   return (
     <div>
@@ -80,19 +315,73 @@ export function AchievementsBoard({ items }: AchievementsBoardProps) {
                 </button>
               ) : null}
             </div>
+
+            {/* Action Bar Login: Tambah Prestasi (Admin & Anggota) + Antrean Izin (Admin) */}
+            {canAdd && (
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingItem(null);
+                    setFormOpen(true);
+                  }}
+                  className="pressable inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-neutral-800"
+                >
+                  <PlusIcon className="h-3.5 w-3.5" />
+                  Tambah Prestasi
+                </button>
+
+                {adminMode && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRequestsPanel((prev) => !prev)}
+                    className="pressable inline-flex items-center gap-2 rounded-full bg-white border border-hairline px-4 py-2.5 text-xs sm:text-sm font-medium text-ink hover:border-ink"
+                  >
+                    <ShieldIcon className="h-3.5 w-3.5 text-diaBlue" />
+                    <span>
+                      Permintaan Perubahan ({pendingRequestCount})
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* Daftar Pencapaian Dikelompokkan per Tahun */}
       <section className="border-t border-hairline py-14 sm:py-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 space-y-14">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 space-y-12">
+          {statusNotice && (
+            <div
+              role="status"
+              className="rounded-2xl bg-white border border-ink px-4 py-3 text-xs sm:text-sm text-ink flex items-center justify-between gap-3"
+            >
+              <span>{statusNotice}</span>
+              <button
+                type="button"
+                onClick={() => setStatusNotice(null)}
+                aria-label="Tutup notifikasi"
+                className="text-subtle hover:text-ink"
+              >
+                <CloseIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {adminMode && showRequestsPanel && (
+            <AdminAchievementRequestsPanel
+              requests={requests}
+              onDecide={handleAdminDecision}
+            />
+          )}
+
           {hasExampleItems && items.length > 0 ? (
             <div className="rounded-2xl bg-white border border-hairline px-4 py-3 text-xs sm:text-sm text-muted flex flex-wrap items-center justify-between gap-2">
               <span>
                 Entri bertanda <strong className="font-medium text-ink">[Contoh]</strong> merupakan
-                placeholder. Ganti atau tambahkan data prestasi asli di{" "}
-                <code className="font-mono text-xs text-ink">src/data/achievements.ts</code>.
+                placeholder. Ganti atau tambahkan data prestasi asli langsung setelah masuk akun
+                atau lewat <code className="font-mono text-xs text-ink">src/data/achievements.ts</code>.
               </span>
             </div>
           ) : null}
@@ -106,17 +395,8 @@ export function AchievementsBoard({ items }: AchievementsBoardProps) {
                 Belum ada data prestasi
               </h2>
               <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
-                Daftar pencapaian anggota Ikasatu ITB akan tampil di sini setelah ditambahkan oleh
-                pengurus.
+                Daftar pencapaian anggota Ikasatu ITB akan tampil di sini setelah ditambahkan.
               </p>
-              <div className="pt-2">
-                <a
-                  href={siteConfig.contactUs.href}
-                  className="pressable inline-flex items-center justify-center rounded-full bg-ink px-6 py-2.5 text-sm font-medium text-white hover:bg-neutral-800"
-                >
-                  {siteConfig.contactUs.label}
-                </a>
-              </div>
             </div>
           ) : yearGroups.length === 0 ? (
             <div className="rounded-[28px] bg-white border border-hairline px-6 py-16 text-center space-y-4 max-w-2xl mx-auto">
@@ -127,8 +407,7 @@ export function AchievementsBoard({ items }: AchievementsBoardProps) {
                 Tidak ada pencapaian ditemukan
               </h2>
               <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
-                Tidak ditemukan hasil untuk kata kunci &ldquo;{trimmedQuery}&rdquo;. Coba cari
-                dengan nama pencapaian, nama anggota, atau tahun lain.
+                Tidak ditemukan hasil untuk kata kunci &ldquo;{trimmedQuery}&rdquo;.
               </p>
               <div className="pt-2">
                 <button
@@ -154,7 +433,18 @@ export function AchievementsBoard({ items }: AchievementsBoardProps) {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
                   {group.items.map((item) => (
-                    <AchievementCard key={item.id} item={item} />
+                    <AchievementCard
+                      key={item.id}
+                      item={item}
+                      canDirectEdit={canDirectMutate}
+                      canRequestChange={Boolean(user && !canDirectMutate)}
+                      onEdit={(target) => {
+                        setEditingItem(target);
+                        setFormOpen(true);
+                      }}
+                      onDelete={(target) => void handleDirectDelete(target)}
+                      onRequestChange={(target) => setRequestTarget(target)}
+                    />
                   ))}
                 </div>
               </div>
@@ -162,6 +452,22 @@ export function AchievementsBoard({ items }: AchievementsBoardProps) {
           )}
         </div>
       </section>
+
+      <AchievementFormModal
+        open={formOpen}
+        editingItem={editingItem}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingItem(null);
+        }}
+        onSave={handleSaveAchievement}
+      />
+
+      <AchievementRequestModal
+        target={requestTarget}
+        onClose={() => setRequestTarget(null)}
+        onSubmitRequest={handleSubmitChangeRequest}
+      />
     </div>
   );
 }

@@ -1,7 +1,17 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { faculties, getFacultyByCode, type FacultyCode } from "@/data/faculties";
-import { ExternalArrowIcon } from "@/components/ui/Icons";
+import { canManageFacultyAccess } from "@/lib/auth";
+import {
+  loadDemoFacultyOverrides,
+  mergeFacultyInfo,
+  saveDemoFacultyOverrides,
+  type FacultyOverrideRecord,
+} from "@/lib/contentStore";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { FacultyEditorModal } from "@/components/academic/FacultyEditorModal";
+import { EditIcon, ExternalArrowIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export interface FacultyInfoSectionProps {
@@ -13,7 +23,73 @@ export function FacultyInfoSection({
   selectedFaculty,
   onSelectFaculty,
 }: FacultyInfoSectionProps) {
-  const activeFaculty = getFacultyByCode(selectedFaculty);
+  const { configured, user } = useAuth();
+  const [overrides, setOverrides] = useState<FacultyOverrideRecord[]>([]);
+  const [editorOpen, setEditorOpen] = useState(false);
+
+  const loadOverrides = useCallback(async () => {
+    if (!configured) {
+      setOverrides(loadDemoFacultyOverrides());
+      return;
+    }
+    try {
+      const res = await fetch("/api/academic/faculties", { cache: "no-store" });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        overrides?: FacultyOverrideRecord[];
+      };
+      if (res.ok && data.configured && Array.isArray(data.overrides)) {
+        setOverrides(data.overrides);
+      }
+    } catch {
+      // Pertahankan state terakhir
+    }
+  }, [configured]);
+
+  useEffect(() => {
+    void loadOverrides();
+  }, [loadOverrides]);
+
+  const overrideByCode = useMemo(
+    () => new Map(overrides.map((o) => [o.faculty, o])),
+    [overrides],
+  );
+  const activeFaculty = mergeFacultyInfo(
+    getFacultyByCode(selectedFaculty),
+    overrideByCode.get(selectedFaculty),
+  );
+  const canEditFacultyInfo = canManageFacultyAccess(user, selectedFaculty);
+
+  async function handleSaveOverride(
+    record: FacultyOverrideRecord,
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!canManageFacultyAccess(user, record.faculty)) {
+      return { ok: false, error: `Tidak punya akses ke ${record.faculty}.` };
+    }
+
+    if (!configured) {
+      const current = loadDemoFacultyOverrides();
+      const exists = current.some((o) => o.faculty === record.faculty);
+      const next = exists
+        ? current.map((o) => (o.faculty === record.faculty ? record : o))
+        : [...current, record];
+      saveDemoFacultyOverrides(next);
+      setOverrides(next);
+      return { ok: true };
+    }
+
+    const res = await fetch("/api/academic/faculties", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(record),
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      return { ok: false, error: json.error ?? "Gagal menyimpan info fakultas." };
+    }
+    await loadOverrides();
+    return { ok: true };
+  }
 
   return (
     <section
@@ -57,15 +133,6 @@ export function FacultyInfoSection({
                   )}
                 >
                   <span>{fac.code}</span>
-                  {fac.programs.length > 0 ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full",
-                        isSelected ? "bg-diaSky" : "bg-diaBlue"
-                      )}
-                    />
-                  ) : null}
                 </button>
               );
             })}
@@ -74,9 +141,21 @@ export function FacultyInfoSection({
           {/* Detail Fakultas Terpilih */}
           <div className="pt-6 border-t border-hairline grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <span className="inline-flex items-center rounded-full bg-canvas border border-hairline px-3 py-1 font-mono text-xs font-medium text-ink">
-                {activeFaculty.code}
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center rounded-full bg-canvas border border-hairline px-3 py-1 font-mono text-xs font-medium text-ink">
+                  {activeFaculty.code}
+                </span>
+                {canEditFacultyInfo ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditorOpen(true)}
+                    className="pressable inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+                  >
+                    <EditIcon className="h-3.5 w-3.5" />
+                    Edit Pengenalan {activeFaculty.code}
+                  </button>
+                ) : null}
+              </div>
               <h3 className="text-2xl sm:text-3xl font-light tracking-[-0.03em] leading-snug text-ink">
                 {activeFaculty.fullName}
               </h3>
@@ -136,7 +215,17 @@ export function FacultyInfoSection({
                     Daftar program studi dan tautan resmi ITB untuk {activeFaculty.code} akan
                     ditambahkan setelah diverifikasi oleh pengurus.
                   </p>
-                  <div className="pt-1">
+                  <div className="pt-1 flex flex-wrap gap-2">
+                    {canEditFacultyInfo ? (
+                      <button
+                        type="button"
+                        onClick={() => setEditorOpen(true)}
+                        className="pressable inline-flex items-center gap-1.5 rounded-full bg-diaBlue px-4 py-2 text-xs font-medium text-white hover:bg-[#0247C8]"
+                      >
+                        <EditIcon className="h-3.5 w-3.5" />
+                        Isi Pengenalan {activeFaculty.code}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => onSelectFaculty("STEI-K")}
@@ -151,6 +240,13 @@ export function FacultyInfoSection({
           </div>
         </div>
       </div>
+
+      <FacultyEditorModal
+        open={editorOpen}
+        faculty={activeFaculty}
+        onClose={() => setEditorOpen(false)}
+        onSave={handleSaveOverride}
+      />
     </section>
   );
 }

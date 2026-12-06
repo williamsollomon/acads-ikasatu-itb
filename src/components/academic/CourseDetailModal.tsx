@@ -4,13 +4,17 @@ import { useEffect, useRef } from "react";
 import type { CourseItem } from "@/data/courses";
 import { isPlaceholderDriveUrl } from "@/data/courses";
 import type { FacultyCode } from "@/data/faculties";
-import { ExternalArrowIcon } from "@/components/ui/Icons";
+import { EditIcon, ExternalArrowIcon, TrashIcon } from "@/components/ui/Icons";
 
 export interface CourseDetailModalProps {
   course: CourseItem | null;
   faculty: FacultyCode;
   driveUrl: string | null;
   originPercent: { x: number; y: number };
+  canEdit?: boolean;
+  canDelete?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
   onClose: () => void;
 }
 
@@ -19,6 +23,10 @@ export function CourseDetailModal({
   faculty,
   driveUrl,
   originPercent,
+  canEdit = false,
+  canDelete = false,
+  onEdit,
+  onDelete,
   onClose,
 }: CourseDetailModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -127,7 +135,7 @@ export function CourseDetailModal({
         </p>
 
         {/* Aksi Google Drive atau Keterangan Tanpa Folder */}
-        <div className="mt-7 pt-6 border-t border-hairline">
+        <div className="mt-7 pt-6 border-t border-hairline space-y-3">
           {course.hasDriveFolder && driveUrl ? (
             <div className="space-y-3">
               <a
@@ -141,7 +149,7 @@ export function CourseDetailModal({
               </a>
               {isPlaceholder ? (
                 <p className="text-center font-mono text-[11px] text-subtle">
-                  Tautan Drive masih placeholder — atur di src/data/courses.ts
+                  Tautan Drive masih placeholder — perbarui lewat tombol Edit Materi atau src/data/courses.ts
                 </p>
               ) : null}
             </div>
@@ -150,6 +158,29 @@ export function CourseDetailModal({
               Mata kuliah ini tidak memiliki folder Google Drive.
             </div>
           )}
+
+          {canEdit ? (
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onEdit}
+                className="pressable inline-flex items-center gap-1.5 rounded-full bg-canvas border border-hairline px-4 py-2 text-xs font-medium text-ink hover:border-ink"
+              >
+                <EditIcon className="h-3.5 w-3.5" />
+                Edit Materi / Link Drive
+              </button>
+              {canDelete && onDelete ? (
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  className="pressable inline-flex items-center gap-1.5 rounded-full border border-hairline px-3.5 py-2 text-xs font-medium text-[#9B3B1E] hover:bg-canvas"
+                >
+                  <TrashIcon className="h-3.5 w-3.5" />
+                  Hapus Materi
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

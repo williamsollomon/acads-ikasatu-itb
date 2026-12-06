@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatDumpDate, type DumpPhotoItem } from "@/lib/dump";
+import { canEditDumpPhoto } from "@/lib/auth";
+import {
+  DUMP_MAX_CAPTION_LENGTH,
+  formatDumpDate,
+  type DumpPhotoItem,
+} from "@/lib/dump";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
+  EditIcon,
   FlagIcon,
+  TrashIcon,
 } from "@/components/ui/Icons";
 
 interface DumpLightboxProps {
@@ -15,6 +23,11 @@ interface DumpLightboxProps {
   configured: boolean;
   onClose: () => void;
   onSelectId: (id: string) => void;
+  onUpdateCaption: (
+    photoId: string,
+    caption: string | null,
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onDeletePhoto: (photoId: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export function DumpLightbox({
@@ -23,21 +36,37 @@ export function DumpLightbox({
   configured,
   onClose,
   onSelectId,
+  onUpdateCaption,
+  onDeletePhoto,
 }: DumpLightboxProps) {
+  const { user } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportState, setReportState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [reportFeedback, setReportFeedback] = useState<string | null>(null);
 
+  const [editOpen, setEditOpen] = useState(false);
+  const [editCaption, setEditCaption] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
+  const [editFeedback, setEditFeedback] = useState<string | null>(null);
+
   const activeIndex = photos.findIndex((p) => p.id === activeId);
   const photo = activeIndex >= 0 ? photos[activeIndex] : null;
+  const canManagePhoto = Boolean(photo && canEditDumpPhoto(user, photo.ownerUserId));
+  const isOwner = Boolean(
+    photo && user && photo.ownerUserId && photo.ownerUserId === user.id,
+  );
 
   useEffect(() => {
     setReportOpen(false);
     setReportReason("");
     setReportState("idle");
     setReportFeedback(null);
-  }, [activeId]);
+    setEditOpen(false);
+    setEditCaption(photo?.caption ?? "");
+    setEditBusy(false);
+    setEditFeedback(null);
+  }, [activeId, photo?.caption]);
 
   useEffect(() => {
     if (!photo) return;
@@ -112,6 +141,44 @@ export function DumpLightbox({
     }
   };
 
+  const handleSaveCaption = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!photo) return;
+    setEditBusy(true);
+    setEditFeedback(null);
+    try {
+      const clean = editCaption.trim();
+      const res = await onUpdateCaption(photo.id, clean.length > 0 ? clean : null);
+      if (!res.ok) {
+        setEditFeedback(res.error ?? "Gagal memperbarui keterangan.");
+        return;
+      }
+      setEditOpen(false);
+      setEditFeedback(null);
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const handleDeleteCurrent = async () => {
+    if (!photo) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm("Hapus foto ini dari Dump secara permanen?")
+    ) {
+      return;
+    }
+    setEditBusy(true);
+    try {
+      const res = await onDeletePhoto(photo.id);
+      if (!res.ok) {
+        setEditFeedback(res.error ?? "Gagal menghapus foto.");
+      }
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -123,7 +190,7 @@ export function DumpLightbox({
       }}
     >
       <div className="relative w-full max-w-4xl rounded-2xl bg-[#F5F2EB] border border-[#DDD7C9] shadow-window overflow-hidden animate-folder-spring">
-        <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[#E5E0D5]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E5E0D5]">
           <div className="flex items-center gap-3 min-w-0">
             <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7A756B] tabular-nums">
               {String(activeIndex + 1).padStart(2, "0")} /{" "}
@@ -133,11 +200,44 @@ export function DumpLightbox({
             <span className="text-xs text-[#4A463F] truncate">
               {formatDumpDate(photo.createdAt)}
             </span>
+            {isOwner ? (
+              <span className="rounded-full bg-[#171614] px-2.5 py-0.5 font-mono text-[10px] text-[#F5F2EB]">
+                Foto Milikmu
+              </span>
+            ) : null}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canManagePhoto ? (
+              <>
+                <button
+                  type="button"
+                  disabled={editBusy}
+                  onClick={() => {
+                    setReportOpen(false);
+                    setEditOpen((prev) => !prev);
+                  }}
+                  className="pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E2DDD2] px-3 py-1.5 text-xs font-medium text-[#171614] hover:border-[#171614]"
+                >
+                  <EditIcon className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  disabled={editBusy}
+                  onClick={() => void handleDeleteCurrent()}
+                  className="pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E2DDD2] px-3 py-1.5 text-xs font-medium text-[#9B3B1E] hover:border-[#9B3B1E]"
+                >
+                  <TrashIcon className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
-              onClick={() => setReportOpen((prev) => !prev)}
+              onClick={() => {
+                setEditOpen(false);
+                setReportOpen((prev) => !prev);
+              }}
               className="pressable inline-flex items-center gap-1.5 rounded-full bg-white border border-[#E2DDD2] px-3 py-1.5 text-xs font-medium text-[#5C574E] hover:border-[#171614] hover:text-[#171614]"
             >
               <FlagIcon className="h-3.5 w-3.5" />
@@ -193,6 +293,46 @@ export function DumpLightbox({
               {formatDumpDate(photo.createdAt)}
             </span>
           </div>
+
+          {editOpen && canManagePhoto && (
+            <form
+              onSubmit={handleSaveCaption}
+              className="rounded-xl bg-white border border-[#E2DDD2] p-3.5 space-y-2.5"
+            >
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="dump-edit-caption"
+                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B665D]"
+                >
+                  Edit Keterangan Foto
+                </label>
+                <span className="font-mono text-[10px] text-[#7A756B] tabular-nums">
+                  {editCaption.length} / {DUMP_MAX_CAPTION_LENGTH}
+                </span>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="dump-edit-caption"
+                  type="text"
+                  maxLength={DUMP_MAX_CAPTION_LENGTH}
+                  value={editCaption}
+                  onChange={(e) => setEditCaption(e.target.value)}
+                  placeholder="Tulis keterangan foto..."
+                  className="flex-1 rounded-lg border border-[#DED8CB] bg-[#FAF8F4] px-3 py-2 text-xs text-[#171614] focus:border-[#171614] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={editBusy}
+                  className="pressable rounded-lg bg-[#171614] px-4 py-2 text-xs font-medium text-[#F5F2EB] hover:bg-[#2F2D29] disabled:opacity-50 shrink-0"
+                >
+                  {editBusy ? "Menyimpan..." : "Simpan"}
+                </button>
+              </div>
+              {editFeedback && (
+                <p className="text-xs text-[#9B3B1E]">{editFeedback}</p>
+              )}
+            </form>
+          )}
 
           {reportOpen && (
             <form

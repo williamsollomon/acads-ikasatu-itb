@@ -1,7 +1,27 @@
+import type { Metadata } from "next";
 import { siteConfig } from "@/data/site";
 import { HeroPreviewWindow } from "@/components/academic/HeroPreviewWindow";
 import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 import { GpaCalculatorSection } from "@/components/academic/GpaCalculatorSection";
+
+export const metadata: Metadata = {
+  title: "Academic",
+  description:
+    "Arsip materi kuliah per fakultas, informasi program studi ITB, dan kalkulator IP semester serta IPK untuk anggota Ikasatu ITB.",
+  openGraph: {
+    title: "Academic | Acads Ikasatu ITB",
+    description:
+      "Arsip materi kuliah per fakultas, informasi program studi ITB, dan kalkulator IP semester serta IPK untuk anggota Ikasatu ITB.",
+    type: "website",
+    locale: "id_ID",
+    images: [
+      {
+        url: siteConfig.media.heroPhoto,
+        alt: siteConfig.media.heroPhotoAlt,
+      },
+    ],
+  },
+};
 
 export default function AcademicPage() {
   return (

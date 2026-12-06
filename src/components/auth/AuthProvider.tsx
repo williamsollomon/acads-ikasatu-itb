@@ -51,7 +51,6 @@ interface AdminNewMemberInput {
   major: string;
   accountRole: AccountRole;
   roleType: "pj" | "anggota";
-  academicStatus: "Mahasiswa" | "Alumni";
   cosmeticTags: string[];
   accessTags: AccessTag[];
 }
@@ -353,8 +352,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const memberId = `member-${input.year}-${suffix}`;
         const newMember: MemberItem = {
           id: memberId,
-          year: input.year,
-          academicStatus: input.academicStatus,
+          year: 2026,
           roleType: input.roleType,
           accountRole: input.accountRole,
           email: input.email.trim().toLowerCase(),
@@ -362,11 +360,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           faculty: input.faculty,
           major: input.major.trim(),
           quote: "Salam kenal dari anggota Ikasatu ITB.",
-          bio: `Anggota ${input.faculty} angkatan ${input.year}.`,
+          bio: `Anggota ${input.faculty} angkatan 2026.`,
           photoUrl: null,
           bgColor: "#524352",
           bgImageUrl: "/images/hero-ikasatu.webp",
           profileUrl: null,
+          instagram: null,
+          lineId: null,
           cosmeticTags: input.cosmeticTags,
           accessTags: input.accessTags,
         };

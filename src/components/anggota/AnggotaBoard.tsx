@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { MemberItem, MemberRoleType } from "@/data/members";
 import { siteConfig } from "@/data/site";
-import { canEditMemberProfile, type CosmeticTagItem } from "@/lib/auth";
+import { canEditMemberProfile, normalizeInstagramHandle, type CosmeticTagItem } from "@/lib/auth";
 import {
   filterAndGroupMembers,
   getAdjacentMembers,
@@ -32,6 +32,10 @@ function MemberDirectoryCard({
   onSelect,
 }: MemberDirectoryCardProps) {
   const isPj = member.roleType === "pj";
+  const igHandle = member.instagram
+    ? normalizeInstagramHandle(member.instagram)
+    : null;
+  const lineId = member.lineId?.trim() || null;
 
   return (
     <button
@@ -97,7 +101,7 @@ function MemberDirectoryCard({
               isSelected ? "text-white/75" : "text-subtle"
             )}
           >
-            {member.academicStatus}
+            Angkatan 2026
           </span>
         </div>
 
@@ -111,8 +115,21 @@ function MemberDirectoryCard({
             isSelected ? "text-white/75" : "text-muted"
           )}
         >
-          {member.major} &middot; {member.academicStatus}
+          {member.major}
         </p>
+
+        {(igHandle || lineId) && (
+          <p
+            className={cn(
+              "text-[11px] font-mono truncate",
+              isSelected ? "text-white/75" : "text-subtle"
+            )}
+          >
+            {[igHandle ? `IG @${igHandle}` : null, lineId ? `LINE ${lineId}` : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
 
         <MemberTagBadges
           cosmeticSlugs={member.cosmeticTags}
@@ -208,14 +225,13 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
             </h1>
 
             <p className="text-[16px] sm:text-[18px] leading-[1.6] text-muted max-w-xl mx-auto mb-9">
-              Direktori anggota dan Penanggung Jawab (PJ) Ikatan Alumni Santo Thomas 1 ITB angkatan
-              2026.
+              Penanggungjawab (Pj) dan Anggota Ikatan Alumni Santo Thomas 1 ITB Angkatan 2026
             </p>
 
             {/* Search Bar */}
             <div className="relative max-w-xl mx-auto">
               <label htmlFor="anggota-search-input" className="sr-only">
-                Cari nama anggota, PJ, tag, status, fakultas, atau jurusan
+                Cari nama, fakultas, prodi/jurusan, atau tag
               </label>
               <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle" />
               <input
@@ -223,7 +239,7 @@ export function AnggotaBoard({ items }: AnggotaBoardProps) {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama, PJ, tag, fakultas, atau jurusan..."
+                placeholder="Cari nama, fakultas, prodi/jurusan, atau tag..."
                 className="h-12 w-full rounded-full bg-white border border-hairline pl-11 pr-11 text-sm sm:text-[15px] text-ink placeholder:text-subtle shadow-subtle focus:border-ink transition-colors"
               />
               {searchQuery ? (

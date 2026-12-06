@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { DumpPhotoItem } from "@/lib/dump";
 import {
+  buildGoogleDriveProxyUrl,
+  extractGoogleDriveFileId,
+} from "@/lib/googleDriveStorage";
+import {
   buildPublicApprovedUrl,
   getSupabaseAdminClient,
   isSupabaseConfigured,
@@ -16,6 +20,7 @@ interface ApprovedPhotoRow {
   width: number;
   height: number;
   created_at: string;
+  owner_user_id: string | null;
 }
 
 export async function GET() {
@@ -30,7 +35,9 @@ export async function GET() {
     const supabase = getSupabaseAdminClient();
     const { data, error } = await supabase
       .from("dump_photos")
-      .select("id, caption, storage_path, thumb_path, width, height, created_at")
+      .select(
+        "id, caption, storage_path, thumb_path, width, height, created_at, owner_user_id",
+      )
       .eq("status", "disetujui")
       .order("created_at", { ascending: false })
       .limit(200);
@@ -43,15 +50,24 @@ export async function GET() {
     }
 
     const photos: DumpPhotoItem[] = ((data ?? []) as ApprovedPhotoRow[]).map(
-      (row) => ({
-        id: row.id,
-        imageUrl: buildPublicApprovedUrl(row.storage_path),
-        thumbUrl: buildPublicApprovedUrl(row.thumb_path),
-        caption: row.caption,
-        width: row.width,
-        height: row.height,
-        createdAt: row.created_at,
-      }),
+      (row) => {
+        const fullDriveId = extractGoogleDriveFileId(row.storage_path);
+        const thumbDriveId = extractGoogleDriveFileId(row.thumb_path);
+        return {
+          id: row.id,
+          imageUrl: fullDriveId
+            ? buildGoogleDriveProxyUrl(fullDriveId)
+            : buildPublicApprovedUrl(row.storage_path),
+          thumbUrl: thumbDriveId
+            ? buildGoogleDriveProxyUrl(thumbDriveId)
+            : buildPublicApprovedUrl(row.thumb_path),
+          caption: row.caption,
+          width: row.width,
+          height: row.height,
+          createdAt: row.created_at,
+          ownerUserId: row.owner_user_id,
+        };
+      },
     );
 
     return NextResponse.json({

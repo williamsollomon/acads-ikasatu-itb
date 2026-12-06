@@ -1,3 +1,16 @@
+/**
+ * =============================================================================
+ * PANDUAN ADMIN — KATALOG MATA KULIAH & LINK DRIVE (src/data/courses.ts)
+ * =============================================================================
+ * 1. `courseDriveLinks`: isi URL Google Drive per kode matkul (isi `null` jika
+ *    matkul memang tidak memiliki folder Drive).
+ * 2. `coursesByCode`: definisi tiap matkul ditulis SATU KALI di sini (kode, nama,
+ *    SKS, daftar semester, dan ringkasan).
+ * 3. `facultyCurricula`: kaitkan kode matkul di atas ke masing-masing fakultas
+ *    dan semester agar matkul lintas fakultas tidak perlu ditulis ulang.
+ * =============================================================================
+ */
+
 import type { FacultyCode } from "@/data/faculties";
 
 export interface CourseItem {
