@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import sharp from "sharp";
+import { sanitizeFullQualityWebp } from "@/lib/mediaSanitize";
 import { FACULTY_CODES, type FacultyCode } from "@/data/faculties";
 import type { MemberItem, MemberRoleType } from "@/data/members";
 import {
@@ -166,19 +166,6 @@ export async function loadTagCatalogFromSupabase(): Promise<CosmeticTagItem[]> {
 export async function sanitizeMemberMediaBuffer(
   inputBuffer: Buffer,
 ): Promise<Buffer> {
-  const meta = await sharp(inputBuffer, { failOn: "error" }).metadata();
-  if (!meta.format || !["jpeg", "png", "webp"].includes(meta.format)) {
-    throw new Error("Format gambar harus JPG, PNG, atau WebP.");
-  }
-
-  return sharp(inputBuffer, { failOn: "error" })
-    .rotate()
-    .resize({
-      width: 1400,
-      height: 1400,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 84 })
-    .toBuffer();
+  const result = await sanitizeFullQualityWebp(inputBuffer);
+  return result.buffer;
 }

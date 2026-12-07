@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import sharp from "sharp";
+import { sanitizeFullQualityWebp } from "@/lib/mediaSanitize";
 import { isAdmin } from "@/lib/auth";
 import { getCurrentSessionUser, MEMBER_MEDIA_BUCKET } from "@/lib/authServer";
 import {
@@ -23,21 +23,8 @@ function normalizeSlot(raw: unknown): SiteMediaSlot {
 }
 
 async function sanitizeSiteAssetBuffer(inputBuffer: Buffer): Promise<Buffer> {
-  const meta = await sharp(inputBuffer, { failOn: "error" }).metadata();
-  if (!meta.format || !["jpeg", "png", "webp"].includes(meta.format)) {
-    throw new Error("Format gambar harus JPG, PNG, atau WebP.");
-  }
-
-  return sharp(inputBuffer, { failOn: "error" })
-    .rotate()
-    .resize({
-      width: 2000,
-      height: 2000,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 86 })
-    .toBuffer();
+  const result = await sanitizeFullQualityWebp(inputBuffer);
+  return result.buffer;
 }
 
 /**

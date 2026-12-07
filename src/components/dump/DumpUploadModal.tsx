@@ -8,6 +8,7 @@ import {
   validateUploadMetadata,
   type DumpPhotoItem,
 } from "@/lib/dump";
+import { prepareImageForUpload } from "@/lib/clientUpload";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CheckIcon, CloseIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
 
@@ -23,50 +24,6 @@ interface QueuedDumpFile {
   id: string;
   file: File;
   previewUrl: string;
-}
-
-async function compressImageInBrowser(file: File): Promise<File> {
-  if (typeof window === "undefined" || !file.type.startsWith("image/")) {
-    return file;
-  }
-
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("Gagal membaca file gambar."));
-      el.src = objectUrl;
-    });
-
-    const maxEdge = 1800;
-    const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-    const targetW = Math.max(1, Math.round(img.width * scale));
-    const targetH = Math.max(1, Math.round(img.height * scale));
-
-    const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-
-    ctx.drawImage(img, 0, 0, targetW, targetH);
-
-    const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, outputType, 0.84),
-    );
-
-    if (!blob || blob.size >= file.size) {
-      return file;
-    }
-
-    const ext = outputType === "image/png" ? "png" : "jpg";
-    const cleanName = file.name.replace(/\.[^.]+$/, "") || "dump-foto";
-    return new File([blob], `${cleanName}.${ext}`, { type: outputType });
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
 }
 
 function formatBytes(bytes: number): string {
@@ -297,9 +254,9 @@ export function DumpUploadModal({
       for (let idx = 0; idx < queuedFiles.length; idx += 1) {
         const item = queuedFiles[idx];
         try {
-          const compressed = await compressImageInBrowser(item.file);
+          const uploadFile = await prepareImageForUpload(item.file);
           const formData = new FormData();
-          formData.append("file", compressed);
+          formData.append("file", uploadFile);
           formData.append("caption", caption.trim());
           formData.append("consent", "true");
 
@@ -500,7 +457,7 @@ export function DumpUploadModal({
                     Klik untuk memilih 1 atau banyak foto sekaligus
                   </p>
                   <p className="mt-1 text-xs text-[#757067]">
-                    Dikompres &amp; metadata EXIF/GPS otomatis dihapus oleh server
+                    Kualitas asli dipertahankan • metadata EXIF/GPS otomatis dihapus oleh server
                   </p>
                 </div>
               </button>

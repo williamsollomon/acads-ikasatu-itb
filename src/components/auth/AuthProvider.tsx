@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { FacultyCode } from "@/data/faculties";
+import { prepareImageForUpload } from "@/lib/clientUpload";
 import type { MemberItem } from "@/data/members";
 import {
   DEFAULT_COSMETIC_TAGS,
@@ -292,8 +293,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      const uploadFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
       formData.append("kind", kind);
       const res = await fetch("/api/members/upload-media", {
         method: "POST",

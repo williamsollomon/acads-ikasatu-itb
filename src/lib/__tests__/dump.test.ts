@@ -12,6 +12,7 @@ import {
   type DumpPhotoItem,
 } from "@/lib/dump";
 import { sanitizeAndCreateThumb } from "@/lib/dumpImage";
+import { sanitizeFullQualityWebp } from "@/lib/mediaSanitize";
 
 const MOCK_PHOTOS: DumpPhotoItem[] = [
   {
@@ -247,6 +248,52 @@ describe("sanitizeAndCreateThumb (penghapusan EXIF & GPS)", () => {
     expect(afterFullMeta.iptc).toBeUndefined();
     expect(afterThumbMeta.format).toBe("webp");
     expect(afterThumbMeta.exif).toBeUndefined();
-    expect(afterThumbMeta.width).toBeLessThanOrEqual(520);
+    expect(afterThumbMeta.width).toBeLessThanOrEqual(1200);
+  });
+
+  it("mempertahankan resolusi penuh pada gambar beresolusi tinggi (tidak mengecilkan ke 1600px)", async () => {
+    const hiResJpeg = await sharp({
+      create: {
+        width: 2400,
+        height: 1600,
+        channels: 3,
+        background: { r: 44, g: 82, b: 130 },
+      },
+    })
+      .jpeg({ quality: 92 })
+      .toBuffer();
+
+    const result = await sanitizeAndCreateThumb(hiResJpeg);
+    expect(result.width).toBe(2400);
+    expect(result.height).toBe(1600);
+
+    const afterThumbMeta = await sharp(result.thumbBuffer).metadata();
+    expect(afterThumbMeta.format).toBe("webp");
+    expect(afterThumbMeta.width).toBe(1200);
+    expect(afterThumbMeta.height).toBe(800);
+  });
+
+  it("mempertahankan dimensi penuh PNG dan menghapus metadata lewat sanitizeFullQualityWebp", async () => {
+    const pngWithText = await sharp({
+      create: {
+        width: 1000,
+        height: 800,
+        channels: 4,
+        background: { r: 240, g: 240, b: 235, alpha: 1 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const result = await sanitizeFullQualityWebp(pngWithText);
+    expect(result.contentType).toBe("image/webp");
+    expect(result.width).toBe(1000);
+    expect(result.height).toBe(800);
+
+    const outMeta = await sharp(result.buffer).metadata();
+    expect(outMeta.format).toBe("webp");
+    expect(outMeta.exif).toBeUndefined();
+    expect(outMeta.xmp).toBeUndefined();
+    expect(outMeta.iptc).toBeUndefined();
   });
 });
