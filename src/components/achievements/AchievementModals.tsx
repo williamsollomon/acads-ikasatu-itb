@@ -8,6 +8,7 @@ import type {
   AchievementProposedPatch,
 } from "@/lib/contentStore";
 import { validateAchievementInput } from "@/lib/contentStore";
+import { prepareImageForUpload } from "@/lib/clientUpload";
 import { CheckIcon, CloseIcon, ShieldIcon, UploadIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { cn } from "@/lib/utils";
@@ -99,8 +100,9 @@ export function AchievementFormModal({
         return;
       }
 
+      const uploadFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
       const res = await fetch("/api/achievements/upload-media", {
         method: "POST",
         body: formData,

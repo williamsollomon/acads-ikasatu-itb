@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { isAdmin } from "@/lib/auth";
+import { prepareImageForUpload } from "@/lib/clientUpload";
 import {
   DEFAULT_SITE_MEDIA,
   loadDemoSiteMedia,
@@ -134,8 +135,9 @@ export function SiteMediaProvider({ children }: { children: ReactNode }) {
       if (!configured) {
         nextUrl = await fileToWebpDataUrl(file);
       } else {
+        const uploadFile = await prepareImageForUpload(file);
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", uploadFile);
         formData.append("slot", slot);
         const res = await fetch("/api/site/upload-media", {
           method: "POST",
