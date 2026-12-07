@@ -9,7 +9,7 @@ import {
   type DumpPhotoItem,
 } from "@/lib/dump";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { CheckIcon, CloseIcon, UploadIcon } from "@/components/ui/Icons";
+import { CheckIcon, CloseIcon, PlusIcon, UploadIcon } from "@/components/ui/Icons";
 
 interface DumpUploadModalProps {
   open: boolean;
@@ -17,6 +17,12 @@ interface DumpUploadModalProps {
   onClose: () => void;
   onDemoUpload?: (photo: DumpPhotoItem) => void;
   onUploadSuccess?: () => void;
+}
+
+interface QueuedDumpFile {
+  id: string;
+  file: File;
+  previewUrl: string;
 }
 
 async function compressImageInBrowser(file: File): Promise<File> {
@@ -119,14 +125,19 @@ export function DumpUploadModal({
   onUploadSuccess,
 }: DumpUploadModalProps) {
   const { user } = useAuth();
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [queuedFiles, setQueuedFiles] = useState<QueuedDumpFile[]>([]);
   const [caption, setCaption] = useState("");
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const queuedRef = useRef<QueuedDumpFile[]>(queuedFiles);
+  queuedRef.current = queuedFiles;
 
   useEffect(() => {
     if (!open) return;
@@ -141,47 +152,73 @@ export function DumpUploadModal({
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      for (const item of queuedRef.current) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
     };
-  }, [previewUrl]);
+  }, []);
 
   if (!open) return null;
 
-  const handleFileChange = (file: File | null) => {
+  const totalBytes = queuedFiles.reduce((acc, item) => acc + item.file.size, 0);
+
+  const handleFilesSelected = (fileList: FileList | null) => {
     setError(null);
     setSuccessMessage(null);
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
+    if (!fileList || fileList.length === 0) return;
+
+    const existingKeys = new Set(
+      queuedFiles.map(
+        (item) => `${item.file.name}:${item.file.size}:${item.file.lastModified}`,
+      ),
+    );
+    const additions: QueuedDumpFile[] = [];
+    const skippedReasons: string[] = [];
+
+    for (const file of Array.from(fileList)) {
+      const key = `${file.name}:${file.size}:${file.lastModified}`;
+      if (existingKeys.has(key)) continue;
+
+      if (!(DUMP_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
+        skippedReasons.push(`${file.name} (bukan JPG/PNG/WebP)`);
+        continue;
+      }
+
+      if (file.size > DUMP_MAX_FILE_BYTES) {
+        skippedReasons.push(`${file.name} (> 10 MB)`);
+        continue;
+      }
+
+      existingKeys.add(key);
+      additions.push({
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
     }
 
-    if (!file) {
-      setSelectedFile(null);
-      return;
+    if (additions.length > 0) {
+      setQueuedFiles((prev) => [...prev, ...additions]);
     }
 
-    if (!(DUMP_ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
-      setError("Format foto harus JPG, PNG, atau WebP.");
-      setSelectedFile(null);
-      return;
+    if (skippedReasons.length > 0) {
+      setError(`Sebagian file dilewati: ${skippedReasons.join(", ")}.`);
     }
-
-    if (file.size > DUMP_MAX_FILE_BYTES) {
-      setError("Ukuran file asli maksimal 10 MB.");
-      setSelectedFile(null);
-      return;
-    }
-
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
   };
 
-  const resetForm = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    setSelectedFile(null);
-    setCaption("");
-    setConsent(false);
+  const removeQueuedFile = (id: string) => {
+    setQueuedFiles((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const clearAllQueuedFiles = () => {
+    for (const item of queuedFiles) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    setQueuedFiles([]);
     setError(null);
   };
 
@@ -190,20 +227,22 @@ export function DumpUploadModal({
     setError(null);
     setSuccessMessage(null);
 
-    if (!selectedFile) {
-      setError("Pilih file foto terlebih dahulu.");
+    if (queuedFiles.length === 0) {
+      setError("Pilih minimal 1 foto terlebih dahulu.");
       return;
     }
 
-    const validation = validateUploadMetadata({
-      mimeType: selectedFile.type,
-      sizeBytes: selectedFile.size,
-      caption,
-      consent,
-    });
-    if (!validation.valid) {
-      setError(validation.error ?? "Data unggahan belum lengkap.");
-      return;
+    for (const item of queuedFiles) {
+      const validation = validateUploadMetadata({
+        mimeType: item.file.type,
+        sizeBytes: item.file.size,
+        caption,
+        consent,
+      });
+      if (!validation.valid) {
+        setError(validation.error ?? "Data unggahan belum lengkap.");
+        return;
+      }
     }
 
     if (!configured) {
@@ -212,58 +251,104 @@ export function DumpUploadModal({
         return;
       }
       setSubmitting(true);
+      setUploadProgress({ done: 0, total: queuedFiles.length });
       try {
-        const newPhoto = await fileToDemoDumpItem(
-          selectedFile,
-          validation.cleanCaption,
-          user.id,
-        );
-        onDemoUpload(newPhoto);
+        const cleanCaption = caption.trim() || null;
+        for (let idx = 0; idx < queuedFiles.length; idx += 1) {
+          const item = queuedFiles[idx];
+          const newPhoto = await fileToDemoDumpItem(
+            item.file,
+            cleanCaption,
+            user.id,
+          );
+          onDemoUpload(newPhoto);
+          URL.revokeObjectURL(item.previewUrl);
+          setUploadProgress({ done: idx + 1, total: queuedFiles.length });
+        }
+        const uploadedCount = queuedFiles.length;
+        setQueuedFiles([]);
+        setCaption("");
+        setConsent(false);
         setSuccessMessage(
-          "Foto berhasil ditambahkan ke kanvas simulasi lokal (kamu dapat mengedit atau menghapus foto ini kapan saja).",
+          uploadedCount > 1
+            ? `${uploadedCount} foto berhasil ditambahkan ke kanvas.`
+            : "Foto berhasil ditambahkan ke kanvas.",
         );
-        resetForm();
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Gagal memproses foto lokal.",
         );
       } finally {
+        setUploadProgress(null);
         setSubmitting(false);
       }
       return;
     }
 
     setSubmitting(true);
+    const total = queuedFiles.length;
+    setUploadProgress({ done: 0, total });
+
+    const failedItems: QueuedDumpFile[] = [];
+    let successCount = 0;
+    let firstErrorMessage: string | null = null;
+
     try {
-      const compressed = await compressImageInBrowser(selectedFile);
-      const formData = new FormData();
-      formData.append("file", compressed);
-      formData.append("caption", caption.trim());
-      formData.append("consent", "true");
+      for (let idx = 0; idx < queuedFiles.length; idx += 1) {
+        const item = queuedFiles[idx];
+        try {
+          const compressed = await compressImageInBrowser(item.file);
+          const formData = new FormData();
+          formData.append("file", compressed);
+          formData.append("caption", caption.trim());
+          formData.append("consent", "true");
 
-      const response = await fetch("/api/dump/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const payload = (await response.json()) as {
-        error?: string;
-        message?: string;
-      };
+          const response = await fetch("/api/dump/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const payload = (await response.json()) as {
+            error?: string;
+            message?: string;
+          };
 
-      if (!response.ok) {
-        setError(payload.error ?? "Gagal mengunggah foto.");
-        return;
+          if (!response.ok) {
+            failedItems.push(item);
+            if (!firstErrorMessage) {
+              firstErrorMessage = payload.error ?? `Gagal mengunggah ${item.file.name}.`;
+            }
+          } else {
+            successCount += 1;
+            URL.revokeObjectURL(item.previewUrl);
+          }
+        } catch {
+          failedItems.push(item);
+          if (!firstErrorMessage) {
+            firstErrorMessage = `Gagal terhubung ke server saat mengunggah ${item.file.name}.`;
+          }
+        }
+        setUploadProgress({ done: idx + 1, total });
       }
 
-      onUploadSuccess?.();
-      setSuccessMessage(
-        payload.message ??
-          "Foto berhasil diunggah dan langsung tampil di kanvas Dump!",
-      );
-      resetForm();
-    } catch {
-      setError("Gagal terhubung ke server. Periksa koneksi lalu coba lagi.");
+      setQueuedFiles(failedItems);
+
+      if (successCount > 0) {
+        onUploadSuccess?.();
+        setSuccessMessage(
+          successCount > 1
+            ? `${successCount} foto berhasil diunggah dan langsung tampil di kanvas Dump!`
+            : "Foto berhasil diunggah dan langsung tampil di kanvas Dump!",
+        );
+      }
+
+      if (failedItems.length === 0) {
+        setCaption("");
+        setConsent(false);
+      } else if (firstErrorMessage) {
+        setError(firstErrorMessage);
+      }
     } finally {
+      setUploadProgress(null);
       setSubmitting(false);
     }
   };
@@ -320,59 +405,106 @@ export function DumpUploadModal({
           )}
 
           <div>
-            <label
-              htmlFor="dump-file-input"
-              className="block text-xs font-mono uppercase tracking-[0.14em] text-[#6B665D] mb-2"
-            >
-              Pilih Foto (JPG, PNG, WebP • Maks 10 MB)
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <label
+                htmlFor="dump-file-input"
+                className="block text-xs font-mono uppercase tracking-[0.14em] text-[#6B665D]"
+              >
+                Pilih Foto (Bisa Banyak • Maks 10 MB/file)
+              </label>
+              {queuedFiles.length > 0 ? (
+                <span className="font-mono text-[11px] text-[#7A756B] tabular-nums">
+                  {queuedFiles.length} foto • {formatBytes(totalBytes)}
+                </span>
+              ) : null}
+            </div>
             <input
               ref={inputRef}
               id="dump-file-input"
               type="file"
+              multiple
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
-              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                handleFilesSelected(e.target.files);
+                e.target.value = "";
+              }}
             />
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="w-full rounded-xl border border-dashed border-[#C7C0B2] bg-white hover:border-[#171614] transition-colors p-4 text-left"
-            >
-              {previewUrl && selectedFile ? (
-                <div className="flex items-center gap-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewUrl}
-                    alt="Pratinjau foto yang dipilih"
-                    className="h-20 w-20 rounded-lg object-cover border border-[#E6E1D6] shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-[#171614] truncate">
-                      {selectedFile.name}
-                    </p>
-                    <p className="mt-1 font-mono text-xs text-[#757067] tabular-nums">
-                      {formatBytes(selectedFile.size)} • Dikompres otomatis sebelum kirim
-                    </p>
-                    <span className="mt-2 inline-block text-xs underline underline-offset-4 text-[#171614]">
-                      Ganti file
-                    </span>
-                  </div>
+
+            {queuedFiles.length > 0 ? (
+              <div className="rounded-xl border border-[#DFD9CC] bg-white p-3.5 space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {queuedFiles.map((item) => (
+                    <div
+                      key={item.id}
+                      className="relative group rounded-lg overflow-hidden border border-[#E6E1D6] bg-[#F5F2EB]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.previewUrl}
+                        alt={item.file.name}
+                        className="h-24 w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => removeQueuedFile(item.id)}
+                        aria-label={`Hapus ${item.file.name}`}
+                        className="absolute top-1.5 right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#171614]/85 text-[#F5F2EB] hover:bg-[#171614] disabled:opacity-40"
+                      >
+                        <CloseIcon className="h-3 w-3" />
+                      </button>
+                      <div className="px-2 py-1 bg-white/95 border-t border-[#E6E1D6]">
+                        <p className="truncate text-[10px] font-medium text-[#171614]">
+                          {item.file.name}
+                        </p>
+                        <p className="font-mono text-[9px] text-[#757067] tabular-nums">
+                          {formatBytes(item.file.size)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ) : (
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#ECE7DC]">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => inputRef.current?.click()}
+                    className="pressable inline-flex items-center gap-1.5 rounded-full bg-[#F5F2EB] border border-[#DED8CB] px-3.5 py-1.5 text-xs font-medium text-[#171614] hover:border-[#171614] disabled:opacity-50"
+                  >
+                    <PlusIcon className="h-3 w-3" />
+                    Tambah foto
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={clearAllQueuedFiles}
+                    className="text-xs text-[#7A756B] hover:text-[#9B3B1E] underline underline-offset-4 disabled:opacity-50"
+                  >
+                    Hapus semua
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                className="w-full rounded-xl border border-dashed border-[#C7C0B2] bg-white hover:border-[#171614] transition-colors p-4 text-left"
+              >
                 <div className="py-5 flex flex-col items-center justify-center text-center">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F5F2EB] border border-[#E5E0D5] text-[#171614]">
                     <UploadIcon className="h-4 w-4" />
                   </span>
                   <p className="mt-3 text-sm font-medium text-[#171614]">
-                    Klik untuk memilih foto dari perangkat
+                    Klik untuk memilih 1 atau banyak foto sekaligus
                   </p>
                   <p className="mt-1 text-xs text-[#757067]">
-                    Metadata EXIF &amp; lokasi GPS otomatis dihapus oleh server
+                    Dikompres &amp; metadata EXIF/GPS otomatis dihapus oleh server
                   </p>
                 </div>
-              )}
-            </button>
+              </button>
+            )}
           </div>
 
           <div>
@@ -427,11 +559,17 @@ export function DumpUploadModal({
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || queuedFiles.length === 0}
               className="pressable inline-flex items-center gap-2 rounded-full bg-[#171614] px-5 py-2.5 text-xs font-medium text-[#F5F2EB] hover:bg-[#2F2D29] disabled:opacity-50"
             >
               <UploadIcon className="h-3.5 w-3.5" />
-              {submitting ? "Memproses..." : "Unggah ke Dump"}
+              {submitting
+                ? uploadProgress
+                  ? `Mengunggah ${uploadProgress.done} / ${uploadProgress.total}...`
+                  : "Memproses..."
+                : queuedFiles.length > 1
+                ? `Unggah ${queuedFiles.length} Foto ke Dump`
+                : "Unggah ke Dump"}
             </button>
           </div>
         </form>

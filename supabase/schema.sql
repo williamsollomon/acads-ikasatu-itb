@@ -104,7 +104,10 @@ create table if not exists public.tag_catalog (
   slug text primary key,
   label text not null unique,
   tone text not null default 'stone'
-    check (tone in ('rose', 'amber', 'blue', 'slate', 'emerald', 'stone')),
+    check (tone in (
+      'rose', 'terracotta', 'amber', 'olive', 'emerald', 'teal',
+      'sky', 'blue', 'indigo', 'violet', 'slate', 'stone'
+    )),
   created_at timestamptz not null default now()
 );
 

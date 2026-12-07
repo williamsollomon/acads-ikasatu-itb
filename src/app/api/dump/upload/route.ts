@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentSessionUser } from "@/lib/authServer";
-import {
-  checkRateLimitWindow,
-  DUMP_MAX_UPLOADS_PER_HOUR,
-  validateUploadMetadata,
-} from "@/lib/dump";
+import { validateUploadMetadata } from "@/lib/dump";
 import { sanitizeAndCreateThumb } from "@/lib/dumpImage";
 import {
   GDRIVE_STORAGE_FOLDERS,
@@ -70,36 +66,6 @@ export async function POST(request: Request) {
 
     const supabase = getSupabaseAdminClient();
     const uploaderHash = hashVisitorIdentifier(extractClientIp(request));
-    const oneHourAgoIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-
-    const { data: recentUploads, error: rateError } = await supabase
-      .from("dump_photos")
-      .select("created_at")
-      .eq("uploader_hash", uploaderHash)
-      .gte("created_at", oneHourAgoIso);
-
-    if (rateError) {
-      return NextResponse.json(
-        { error: "Gagal memeriksa batas unggahan. Coba lagi sebentar." },
-        { status: 500 },
-      );
-    }
-
-    const rateCheck = checkRateLimitWindow(
-      (recentUploads ?? []).map((row) => String(row.created_at)),
-      Date.now(),
-      DUMP_MAX_UPLOADS_PER_HOUR,
-    );
-
-    if (!rateCheck.allowed) {
-      const waitMinutes = Math.max(1, Math.ceil(rateCheck.retryAfterSeconds / 60));
-      return NextResponse.json(
-        {
-          error: `Batas ${DUMP_MAX_UPLOADS_PER_HOUR} foto per jam tercapai. Coba lagi sekitar ${waitMinutes} menit lagi.`,
-        },
-        { status: 429 },
-      );
-    }
 
     const rawBuffer = Buffer.from(await file.arrayBuffer());
     let sanitized;

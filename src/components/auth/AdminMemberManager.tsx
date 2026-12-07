@@ -10,6 +10,8 @@ import {
 } from "@/data/faculties";
 import type { MemberRoleType } from "@/data/members";
 import {
+  COSMETIC_TAG_TONES,
+  COSMETIC_TAG_TONE_META,
   formatAccessTagLabel,
   type AccessTag,
   type AccountRole,
@@ -30,14 +32,17 @@ const ROLE_TYPE_OPTIONS: CustomSelectOption<MemberRoleType>[] = [
   { value: "pj", label: "PJ Angkatan", triggerLabel: "Peran: PJ Angkatan" },
 ];
 
-const TONE_OPTIONS: { id: CosmeticTagTone; label: string }[] = [
-  { id: "rose", label: "Mawar" },
-  { id: "amber", label: "Hangat" },
-  { id: "blue", label: "Biru" },
-  { id: "slate", label: "Slate" },
-  { id: "emerald", label: "Hijau" },
-  { id: "stone", label: "Netral" },
-];
+const TAG_TONE_SELECT_OPTIONS: CustomSelectOption<CosmeticTagTone>[] =
+  COSMETIC_TAG_TONES.map((id) => {
+    const meta = COSMETIC_TAG_TONE_META[id];
+    return {
+      value: id,
+      label: meta.label,
+      triggerLabel: `Warna: ${meta.label}`,
+      swatchColor: meta.swatchColor,
+      swatchBorder: meta.swatchBorder,
+    };
+  });
 
 export function AdminMemberManager() {
   const {
@@ -471,24 +476,36 @@ export function AdminMemberManager() {
               className="h-10 w-full rounded-xl bg-canvas border border-hairline px-3 text-xs text-ink focus:border-ink focus:outline-none"
             />
             <div className="flex items-center gap-2">
-              <select
-                value={newTagTone}
-                onChange={(e) => setNewTagTone(e.target.value as CosmeticTagTone)}
-                className="h-9 flex-1 rounded-xl bg-canvas border border-hairline px-2.5 text-xs text-ink"
-              >
-                {TONE_OPTIONS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    Warna: {t.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex-1 min-w-0">
+                <CustomSelect
+                  ariaLabel="Pilih warna tag biasa"
+                  value={newTagTone}
+                  options={TAG_TONE_SELECT_OPTIONS}
+                  onChange={setNewTagTone}
+                  size="sm"
+                  menuMinWidth={210}
+                  triggerClassName="h-10 rounded-xl bg-canvas"
+                />
+              </div>
               <button
                 type="submit"
                 disabled={busy}
-                className="pressable h-9 rounded-full bg-ink px-4 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+                className="pressable h-10 shrink-0 rounded-full bg-ink px-4 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
               >
                 Tambah Tag
               </button>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-subtle">
+              <span>Pratinjau:</span>
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-medium tracking-wide",
+                  COSMETIC_TAG_TONE_META[newTagTone]?.badgeClass ??
+                    COSMETIC_TAG_TONE_META.stone.badgeClass
+                )}
+              >
+                #{newTagLabel.trim().toLowerCase() || "pratinjau-tag"}
+              </span>
             </div>
           </form>
         </div>
