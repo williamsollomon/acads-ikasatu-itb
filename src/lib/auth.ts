@@ -20,13 +20,104 @@ import {
 
 export type AccountRole = "admin" | "anggota";
 
-export type CosmeticTagTone =
-  | "rose"
-  | "amber"
-  | "blue"
-  | "slate"
-  | "emerald"
-  | "stone";
+export const COSMETIC_TAG_TONES = [
+  "rose",
+  "terracotta",
+  "amber",
+  "olive",
+  "emerald",
+  "teal",
+  "sky",
+  "blue",
+  "indigo",
+  "violet",
+  "slate",
+  "stone",
+] as const;
+
+export type CosmeticTagTone = (typeof COSMETIC_TAG_TONES)[number];
+
+export interface CosmeticTagToneMeta {
+  label: string;
+  badgeClass: string;
+  swatchColor: string;
+  swatchBorder: string;
+}
+
+export const COSMETIC_TAG_TONE_META: Record<CosmeticTagTone, CosmeticTagToneMeta> = {
+  rose: {
+    label: "Mawar",
+    badgeClass: "bg-[#F6F0F1] text-[#6E4A52] border-[#E6D9DC]",
+    swatchColor: "#C9A4AC",
+    swatchBorder: "#B38A93",
+  },
+  terracotta: {
+    label: "Terakota",
+    badgeClass: "bg-[#F7F0EC] text-[#754B3E] border-[#E8D8CF]",
+    swatchColor: "#C69888",
+    swatchBorder: "#B07F6E",
+  },
+  amber: {
+    label: "Hangat",
+    badgeClass: "bg-[#F7F3EA] text-[#6E5A38] border-[#E6DEC9]",
+    swatchColor: "#C9B282",
+    swatchBorder: "#B39B68",
+  },
+  olive: {
+    label: "Zaitun",
+    badgeClass: "bg-[#F3F4EC] text-[#535A3B] border-[#DFDFCE]",
+    swatchColor: "#A9B08A",
+    swatchBorder: "#929A72",
+  },
+  emerald: {
+    label: "Sage",
+    badgeClass: "bg-[#EFF4F1] text-[#3B5447] border-[#D7E2DC]",
+    swatchColor: "#8FAE9E",
+    swatchBorder: "#769786",
+  },
+  teal: {
+    label: "Teal Redup",
+    badgeClass: "bg-[#EEF4F4] text-[#38575A] border-[#D3E2E3]",
+    swatchColor: "#89AEB2",
+    swatchBorder: "#70969B",
+  },
+  sky: {
+    label: "Langit Pucat",
+    badgeClass: "bg-[#EFF4F7] text-[#3B5368] border-[#D6E2EB]",
+    swatchColor: "#91AEC7",
+    swatchBorder: "#7897B2",
+  },
+  blue: {
+    label: "Biru Klasik",
+    badgeClass: "bg-[#EFF2F7] text-[#3B4E6B] border-[#D8E0EC]",
+    swatchColor: "#8EA2C2",
+    swatchBorder: "#758AAD",
+  },
+  indigo: {
+    label: "Indigo",
+    badgeClass: "bg-[#F1F1F7] text-[#45476B] border-[#DCDCEB]",
+    swatchColor: "#989AC2",
+    swatchBorder: "#8082AD",
+  },
+  violet: {
+    label: "Lavender",
+    badgeClass: "bg-[#F4F0F7] text-[#5B486E] border-[#E2D9EB]",
+    swatchColor: "#AF9AC4",
+    swatchBorder: "#9881AF",
+  },
+  slate: {
+    label: "Slate",
+    badgeClass: "bg-[#F1F2F4] text-[#454A54] border-[#DCDEE3]",
+    swatchColor: "#9EA4B0",
+    swatchBorder: "#858C9A",
+  },
+  stone: {
+    label: "Netral",
+    badgeClass: "bg-[#F4F2EE] text-[#544F47] border-[#E2DDD4]",
+    swatchColor: "#B5AEA2",
+    swatchBorder: "#9C9588",
+  },
+};
 
 export interface CosmeticTagItem {
   slug: string;

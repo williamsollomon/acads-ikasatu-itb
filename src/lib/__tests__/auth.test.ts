@@ -8,6 +8,8 @@ import {
   canManageFacultyAccess,
   canManageTagsAndRoles,
   canMutateAchievementDirectly,
+  COSMETIC_TAG_TONES,
+  COSMETIC_TAG_TONE_META,
   DEFAULT_COSMETIC_TAGS,
   formatAccessTagLabel,
   isAdmin,
@@ -44,6 +46,15 @@ describe("katalog tag default", () => {
   it("menyertakan 4 tag biasa awal sesuai permintaan", () => {
     const labels = DEFAULT_COSMETIC_TAGS.map((t) => t.label);
     expect(labels).toEqual(["si imut", "pelawak", "ambiezz abiezz", "bossy"]);
+  });
+
+  it("menyertakan 12 pilihan warna tag classy dengan metadata lengkap", () => {
+    expect(COSMETIC_TAG_TONES).toHaveLength(12);
+    for (const tone of COSMETIC_TAG_TONES) {
+      expect(COSMETIC_TAG_TONE_META[tone].label).toBeTruthy();
+      expect(COSMETIC_TAG_TONE_META[tone].badgeClass).toContain("bg-");
+      expect(COSMETIC_TAG_TONE_META[tone].swatchColor).toMatch(/^#[0-9A-F]{6}$/i);
+    }
   });
 
   it("membuat slug bersih dari label tag", () => {

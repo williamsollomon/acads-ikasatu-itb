@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { FACULTY_CODES } from "@/data/faculties";
-import { isAdmin, slugifyTagLabel, type CosmeticTagTone } from "@/lib/auth";
+import {
+  COSMETIC_TAG_TONES,
+  isAdmin,
+  slugifyTagLabel,
+  type CosmeticTagTone,
+} from "@/lib/auth";
 import {
   getCurrentSessionUser,
   parseAccessTagsJson,
@@ -12,14 +17,7 @@ import { getSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabaseServ
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_TONES = new Set<CosmeticTagTone>([
-  "rose",
-  "amber",
-  "blue",
-  "slate",
-  "emerald",
-  "stone",
-]);
+const ALLOWED_TONES = new Set<CosmeticTagTone>(COSMETIC_TAG_TONES);
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {

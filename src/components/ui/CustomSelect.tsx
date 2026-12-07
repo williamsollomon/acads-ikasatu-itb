@@ -23,6 +23,9 @@ export interface CustomSelectOption<T extends string = string> {
   meta?: string;
   /** Penanda titik biru kecil (mis. fakultas yang sudah memiliki kurikulum) */
   highlightDot?: boolean;
+  /** Swatch lingkaran warna solid opsional di kiri label */
+  swatchColor?: string;
+  swatchBorder?: string;
 }
 
 export interface CustomSelectProps<T extends string = string> {
@@ -244,6 +247,16 @@ export function CustomSelect<T extends string = string>({
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
+          {selectedOption?.swatchColor ? (
+            <span
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0 rounded-full border"
+              style={{
+                backgroundColor: selectedOption.swatchColor,
+                borderColor: selectedOption.swatchBorder ?? selectedOption.swatchColor,
+              }}
+            />
+          ) : null}
           {selectedOption?.badge ? (
             <span
               className={cn(
@@ -323,6 +336,16 @@ export function CustomSelect<T extends string = string>({
                     )}
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-2">
+                      {opt.swatchColor ? (
+                        <span
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 rounded-full border"
+                          style={{
+                            backgroundColor: opt.swatchColor,
+                            borderColor: opt.swatchBorder ?? opt.swatchColor,
+                          }}
+                        />
+                      ) : null}
                       {opt.badge ? (
                         <span
                           className={cn(

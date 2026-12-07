@@ -1,21 +1,12 @@
 "use client";
 
 import {
+  COSMETIC_TAG_TONE_META,
   normalizeCosmeticTagsFromCatalog,
   type AccessTag,
   type CosmeticTagItem,
-  type CosmeticTagTone,
 } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-
-const COSMETIC_TONE_CLASSES: Record<CosmeticTagTone, string> = {
-  rose: "bg-[#F6F0F1] text-[#6E4A52] border-[#E6D9DC]",
-  amber: "bg-[#F7F3EA] text-[#6E5A38] border-[#E6DEC9]",
-  blue: "bg-[#EFF2F7] text-[#3B4E6B] border-[#D8E0EC]",
-  slate: "bg-[#F1F2F4] text-[#454A54] border-[#DCDEE3]",
-  emerald: "bg-[#EFF4F1] text-[#3B5447] border-[#D7E2DC]",
-  stone: "bg-[#F4F2EE] text-[#544F47] border-[#E2DDD4]",
-};
 
 interface MemberTagBadgesProps {
   cosmeticSlugs?: readonly string[];
@@ -105,7 +96,8 @@ export function MemberTagBadges({
             variant === "spotlight" ? "font-anggota-body" : "",
             isSelectedCard
               ? "bg-white/15 text-white border-white/25"
-              : COSMETIC_TONE_CLASSES[tag.tone] ?? COSMETIC_TONE_CLASSES.stone
+              : COSMETIC_TAG_TONE_META[tag.tone]?.badgeClass ??
+                COSMETIC_TAG_TONE_META.stone.badgeClass
           )}
         >
           #{tag.label}
