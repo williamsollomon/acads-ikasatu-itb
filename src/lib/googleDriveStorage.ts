@@ -4,16 +4,15 @@
  * =============================================================================
  *
  * File ini menghubungkan fitur unggah media website (/dump, foto profil & latar
- * anggota, serta foto prestasi /achievements) ke folder Google Drive resmi:
+ * anggota, foto prestasi /achievements, serta aset Hero/Footer) ke folder Google Drive:
  *   "Storage Acads IKASATU" (akun Google Drive: rezon123xb@gmail.com)
  *
- * Cara kerja dua mode:
- * - Jika kredensial OAuth server (`GOOGLE_DRIVE_CLIENT_ID`,
- *   `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`) terisi di
- *   `.env.local` / Vercel, semua media otomatis disimpan ke subfolder Drive di
- *   bawah dan disajikan lewat endpoint proxy aman `/api/media/gdrive/[fileId]`.
- * - Jika kredensial Drive belum diisi, sistem otomatis fallback ke Supabase
- *   Storage (atau simulasi lokal bila Supabase juga belum dihubungkan).
+ * Cara kerja tiga mode (prioritas berurutan):
+ * 1. Google Apps Script Bridge (PALING SIMPEL — tanpa Google Cloud Console):
+ *    isi `GOOGLE_DRIVE_SCRIPT_URL` & `GOOGLE_DRIVE_SCRIPT_SECRET`.
+ * 2. Google Drive OAuth Server:
+ *    isi `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`.
+ * 3. Fallback otomatis ke Supabase Storage jika konfigurasi Drive belum diisi.
  * =============================================================================
  */
 
@@ -60,14 +59,68 @@ interface TokenCache {
 let cachedToken: TokenCache | null = null;
 
 /**
+ * Mengecek apakah mode Google Apps Script Bridge sudah diisi lengkap.
+ */
+export function isAppsScriptDriveConfigured(): boolean {
+  return Boolean(
+    process.env.GOOGLE_DRIVE_SCRIPT_URL?.trim() &&
+      process.env.GOOGLE_DRIVE_SCRIPT_SECRET?.trim(),
+  );
+}
+
+/**
  * Mengecek apakah kredensial OAuth Google Drive di sisi server sudah diisi lengkap.
  */
-export function isGoogleDriveConfigured(): boolean {
+export function isOAuthDriveConfigured(): boolean {
   return Boolean(
     process.env.GOOGLE_DRIVE_CLIENT_ID?.trim() &&
       process.env.GOOGLE_DRIVE_CLIENT_SECRET?.trim() &&
       process.env.GOOGLE_DRIVE_REFRESH_TOKEN?.trim(),
   );
+}
+
+/**
+ * Mengecek apakah penyimpanan Google Drive (Apps Script Bridge atau OAuth) aktif.
+ */
+export function isGoogleDriveConfigured(): boolean {
+  return isAppsScriptDriveConfigured() || isOAuthDriveConfigured();
+}
+
+async function callAppsScriptBridge<T extends Record<string, unknown>>(
+  payload: Record<string, unknown>,
+): Promise<T> {
+  const scriptUrl = process.env.GOOGLE_DRIVE_SCRIPT_URL?.trim();
+  const secret = process.env.GOOGLE_DRIVE_SCRIPT_SECRET?.trim();
+
+  if (!scriptUrl || !secret) {
+    throw new Error(
+      "GOOGLE_DRIVE_SCRIPT_URL dan GOOGLE_DRIVE_SCRIPT_SECRET belum diatur di server.",
+    );
+  }
+
+  const res = await fetch(scriptUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ secret, ...payload }),
+    redirect: "follow",
+    cache: "no-store",
+  });
+
+  const text = await res.text();
+  let json: (T & { ok?: boolean; error?: string }) | null = null;
+  try {
+    json = JSON.parse(text) as T & { ok?: boolean; error?: string };
+  } catch {
+    throw new Error(
+      "Respons Google Apps Script tidak valid. Pastikan akses Web App disetel ke Anyone.",
+    );
+  }
+
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || "Permintaan ke Google Apps Script gagal.");
+  }
+
+  return json;
 }
 
 /**
@@ -155,6 +208,24 @@ export async function uploadBufferToGoogleDrive(input: {
   mimeType: string;
   folderId: string;
 }): Promise<{ fileId: string; proxyUrl: string; storagePath: string }> {
+  if (isAppsScriptDriveConfigured()) {
+    const json = await callAppsScriptBridge<{ id?: string }>({
+      action: "upload",
+      folderId: input.folderId,
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      dataBase64: input.buffer.toString("base64"),
+    });
+    if (!json.id) {
+      throw new Error("ID file Google Drive tidak diterima dari Apps Script.");
+    }
+    return {
+      fileId: json.id,
+      proxyUrl: buildGoogleDriveProxyUrl(json.id),
+      storagePath: `${GDRIVE_PATH_PREFIX}${json.id}`,
+    };
+  }
+
   const accessToken = await getGoogleDriveAccessToken();
   const boundary = `acads_ikasatu_${Date.now().toString(36)}_${Math.random()
     .toString(36)
@@ -210,6 +281,15 @@ export async function moveGoogleDriveFile(
   fromFolderId: string,
   toFolderId: string,
 ): Promise<void> {
+  if (isAppsScriptDriveConfigured()) {
+    await callAppsScriptBridge({
+      action: "move",
+      fileId,
+      toFolderId,
+    });
+    return;
+  }
+
   const accessToken = await getGoogleDriveAccessToken();
   const params = new URLSearchParams({
     addParents: toFolderId,
@@ -237,6 +317,14 @@ export async function moveGoogleDriveFile(
  * Menghapus file dari Google Drive saat konten ditolak atau dihapus admin/pemilik.
  */
 export async function deleteGoogleDriveFile(fileId: string): Promise<void> {
+  if (isAppsScriptDriveConfigured()) {
+    await callAppsScriptBridge({
+      action: "delete",
+      fileId,
+    });
+    return;
+  }
+
   const accessToken = await getGoogleDriveAccessToken();
   const res = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
@@ -261,6 +349,28 @@ export async function downloadGoogleDriveFile(fileId: string): Promise<{
   buffer: ArrayBuffer;
   contentType: string;
 }> {
+  if (isAppsScriptDriveConfigured()) {
+    const json = await callAppsScriptBridge<{
+      dataBase64?: string;
+      contentType?: string;
+    }>({
+      action: "download",
+      fileId,
+    });
+    if (!json.dataBase64) {
+      throw new Error("Data file dari Google Apps Script kosong.");
+    }
+    const decoded = Buffer.from(json.dataBase64, "base64");
+    const arrayBuffer = decoded.buffer.slice(
+      decoded.byteOffset,
+      decoded.byteOffset + decoded.byteLength,
+    );
+    return {
+      buffer: arrayBuffer,
+      contentType: json.contentType || "image/webp",
+    };
+  }
+
   const accessToken = await getGoogleDriveAccessToken();
   const res = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,

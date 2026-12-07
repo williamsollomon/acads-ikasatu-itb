@@ -40,12 +40,20 @@ describe("googleDriveStorage helper & folder konfigurasi", () => {
     expect(buildGoogleDriveProxyUrl(sampleId)).toBe(`/api/media/gdrive/${sampleId}`);
   });
 
-  it("mengecek kelengkapan kredensial OAuth Google Drive dari environment variable", () => {
+  it("mengecek kelengkapan kredensial Apps Script Bridge maupun OAuth Google Drive dari environment variable", () => {
+    delete process.env.GOOGLE_DRIVE_SCRIPT_URL;
+    delete process.env.GOOGLE_DRIVE_SCRIPT_SECRET;
     delete process.env.GOOGLE_DRIVE_CLIENT_ID;
     delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
     delete process.env.GOOGLE_DRIVE_REFRESH_TOKEN;
     expect(isGoogleDriveConfigured()).toBe(false);
 
+    process.env.GOOGLE_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/demo/exec";
+    process.env.GOOGLE_DRIVE_SCRIPT_SECRET = "rahasia-demo";
+    expect(isGoogleDriveConfigured()).toBe(true);
+
+    delete process.env.GOOGLE_DRIVE_SCRIPT_URL;
+    delete process.env.GOOGLE_DRIVE_SCRIPT_SECRET;
     process.env.GOOGLE_DRIVE_CLIENT_ID = "client-id";
     process.env.GOOGLE_DRIVE_CLIENT_SECRET = "client-secret";
     process.env.GOOGLE_DRIVE_REFRESH_TOKEN = "refresh-token";
