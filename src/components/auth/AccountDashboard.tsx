@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { isAdmin } from "@/lib/auth";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useSiteMedia } from "@/components/layout/SiteMediaProvider";
 import { MemberTagBadges } from "@/components/anggota/MemberTagBadges";
 import { ProfileEditorForm } from "@/components/auth/ProfileEditorForm";
 import { AdminMemberManager } from "@/components/auth/AdminMemberManager";
-import { LogoutIcon, ShieldIcon } from "@/components/ui/Icons";
+import { EditIcon, LogoutIcon, ShieldIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 export function AccountDashboard() {
   const { loading, user, membersList, tagCatalog, logout } = useAuth();
+  const { openMediaEditor } = useSiteMedia();
   const [activeTab, setActiveTab] = useState<"profil" | "admin">("profil");
 
   if (loading) {
@@ -109,7 +111,7 @@ export function AccountDashboard() {
               <Link href="/anggota" className="underline text-ink">
                 /anggota
               </Link>
-              , mengunggah &amp; mengedit foto milik sendiri di{" "}
+              , mengunggah &amp; mengedit foto di{" "}
               <Link href="/dump" className="underline text-ink">
                 /dump
               </Link>
@@ -138,12 +140,22 @@ export function AccountDashboard() {
               Dump Foto
             </Link>
             {adminMode && (
-              <Link
-                href="/dump/admin"
-                className="pressable rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
-              >
-                Moderasi Dump
-              </Link>
+              <>
+                <button
+                  type="button"
+                  onClick={() => openMediaEditor("all")}
+                  className="pressable inline-flex items-center gap-1 rounded-full bg-white border border-hairline px-3 py-1 text-[11px] font-medium text-ink hover:border-ink"
+                >
+                  <EditIcon className="h-3 w-3" />
+                  Edit Foto Hero &amp; Footer
+                </button>
+                <Link
+                  href="/dump/admin"
+                  className="pressable rounded-full bg-ink px-3 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
+                >
+                  Moderasi Dump
+                </Link>
+              </>
             )}
           </div>
         </div>

@@ -14,6 +14,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ContactModalProvider } from "@/components/layout/ContactModal";
+import { SiteMediaProvider } from "@/components/layout/SiteMediaProvider";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { siteConfig } from "@/data/site";
 import { resolveProductionSiteUrl } from "@/lib/siteUrl";
@@ -86,19 +87,21 @@ export default function RootLayout({
     <html lang="id" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="flex min-h-screen flex-col bg-canvas text-ink font-sans">
         <AuthProvider>
-          <ContactModalProvider>
-            <a
-              href="#konten-utama"
-              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-surface"
-            >
-              Lewati ke konten utama
-            </a>
-            <Navbar />
-            <main id="konten-utama" className="flex-1">
-              {children}
-            </main>
-            <Footer />
-          </ContactModalProvider>
+          <SiteMediaProvider>
+            <ContactModalProvider>
+              <a
+                href="#konten-utama"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-surface"
+              >
+                Lewati ke konten utama
+              </a>
+              <Navbar />
+              <main id="konten-utama" className="flex-1">
+                {children}
+              </main>
+              <Footer />
+            </ContactModalProvider>
+          </SiteMediaProvider>
         </AuthProvider>
       </body>
     </html>

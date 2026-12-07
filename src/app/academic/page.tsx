@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/data/site";
+import { HeroBackgroundLayer } from "@/components/academic/HeroBackgroundLayer";
 import { HeroPreviewWindow } from "@/components/academic/HeroPreviewWindow";
 import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 import { GpaCalculatorSection } from "@/components/academic/GpaCalculatorSection";
@@ -30,16 +31,7 @@ export default function AcademicPage() {
           HERO SECTION: FOTO GRUP CAM WILLIAM + GLOWING BLUE ALA GEMINI UI
          ===================================================================== */}
       <section className="relative isolate pt-28 sm:pt-40 pb-20 sm:pb-28 overflow-hidden">
-        {/* Background Foto Grup + Lapisan Putih Lembut Solid */}
-        <div className="absolute inset-0 z-0 pointer-events-none" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={siteConfig.media.heroPhoto}
-            alt=""
-            className="h-full w-full object-cover object-center opacity-[0.14]"
-          />
-          <div className="absolute inset-0 bg-canvas/75 backdrop-blur-[2px]" />
-        </div>
+        <HeroBackgroundLayer />
 
         {/* Aura Glowing Blue ala Gemini UI (warna solid + blur lembut) */}
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">

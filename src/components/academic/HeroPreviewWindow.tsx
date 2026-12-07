@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { siteConfig } from "@/data/site";
+import { isAdmin } from "@/lib/auth";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useSiteMedia } from "@/components/layout/SiteMediaProvider";
+import { EditIcon } from "@/components/ui/Icons";
 import { cn } from "@/lib/utils";
 
 type PreviewTabId = "pustaka" | "fakultas" | "kalkulator";
@@ -58,6 +62,9 @@ const previewTabs: PreviewTab[] = [
 ];
 
 export function HeroPreviewWindow() {
+  const { user } = useAuth();
+  const { media, openMediaEditor } = useSiteMedia();
+  const adminMode = isAdmin(user);
   const [activeId, setActiveId] = useState<PreviewTabId>("pustaka");
   const activeTab = previewTabs.find((t) => t.id === activeId) ?? previewTabs[0];
 
@@ -113,14 +120,28 @@ export function HeroPreviewWindow() {
         <div className="lg:col-span-7 relative min-h-[260px] sm:min-h-[340px] border-b lg:border-b-0 lg:border-r border-hairline bg-ink overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={siteConfig.media.heroPhoto}
+            src={media.heroPhotoUrl}
             alt={siteConfig.media.heroPhotoAlt}
             className="h-full w-full object-cover object-center"
           />
           <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
-            <span className="rounded-full bg-white/90 backdrop-blur-md border border-hairline px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-ink">
-              IKASATU ITB • CAM WILLIAM
-            </span>
+            {media.heroPhotoCaption ? (
+              <span className="rounded-full bg-white/90 backdrop-blur-md border border-hairline px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-ink">
+                {media.heroPhotoCaption}
+              </span>
+            ) : (
+              <span />
+            )}
+            {adminMode ? (
+              <button
+                type="button"
+                onClick={() => openMediaEditor("heroPhoto")}
+                className="pressable inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md border border-hairline px-3 py-1 text-[11px] font-medium text-ink shadow-subtle hover:border-ink"
+              >
+                <EditIcon className="h-3 w-3" />
+                <span>Edit Foto</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -153,7 +174,7 @@ export function HeroPreviewWindow() {
 
             <div className="pt-4 border-t border-hairline flex items-center justify-between text-[10px] font-mono text-subtle">
               <span>{activeTab.meta}</span>
-              <span>SOLID</span>
+              <span>IKASATU ITB</span>
             </div>
           </div>
         </div>
